@@ -20,6 +20,18 @@ export const REPORTABLE_FIELDS = [
 
 export const LEVELS = ["Central", "State"];
 
+export const decodeEntities = (str) => {
+  if (!str) return "";
+  return String(str)
+    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ");
+};
+
 const asArray = (v) => (Array.isArray(v) ? v.filter(Boolean) : v == null || v === "" ? [] : [v]);
 const asNum = (v) => {
   if (v === 0) return 0;
@@ -29,7 +41,7 @@ const asNum = (v) => {
 };
 const asText = (v) => {
   if (v == null) return NOT_REPORTED;
-  const t = String(v).trim();
+  const t = decodeEntities(String(v)).trim();
   return t === "" || /^(na|n\/a|null|undefined|-)$/i.test(t) ? NOT_REPORTED : t;
 };
 const asBool = (v) => (typeof v === "boolean" ? v : v == null || v === "" ? NOT_REPORTED : /^(y|yes|true|1)$/i.test(String(v)));
@@ -46,12 +58,22 @@ export function ministryKeyFrom(dept) {
 function deriveApplicants(raw) {
   const text = `${raw.title || ""} ${raw.description || ""} ${raw.eligibility || ""} ${raw.category || ""}`.toLowerCase();
   const res = [];
-  if (/farmer|kisan|krishi|cultivat|agriculture|crop/i.test(text)) res.push("farmer");
-  if (/student|scholarship|school|college|education|fellowship/i.test(text)) res.push("student");
-  if (/entrepreneur|startup|business|venture/i.test(text)) res.push("entrepreneur");
-  if (/msme|micro.*enterprise|small.*enterprise|industry|artisan|weaver/i.test(text)) res.push("msme");
-  if (/shg|self.*help|fpo|cooperative/i.test(text)) res.push("shg");
-  if (/household|women|widow|citizen|family|resident|individual|pension|bpl/i.test(text)) res.push("household");
+  if (/farmer|kisan|krishi|cultivat|agriculture|crop|landholding|horticultur/i.test(text)) res.push("farmer");
+  if (/student|scholarship|school|college|education|fellowship|tuition|academic|university|degree|post graduate|under graduate|matric/i.test(text)) res.push("student");
+  if (/entrepreneur|startup|incubat|venture|seed fund|innovation|tbi/i.test(text)) res.push("entrepreneur");
+  if (/msme|micro.*enterprise|small.*enterprise|industry|industrial unit|factory|manufacturing|commercial unit|udyam/i.test(text)) res.push("msme");
+  if (/women|woman|girl|mahila|kanya|beti|widow|maternity|female/i.test(text)) res.push("women");
+  if (/shg|self[- ]help|joint liability|jlg|community group/i.test(text)) res.push("shg");
+  if (/fpo|farmer producer|fpc|producer company|farmer collective/i.test(text)) res.push("fpo");
+  if (/dairy|cattle|cow|buffalo|livestock|animal husbandry|poultry|goat|sheep|milk|piggery/i.test(text)) res.push("dairy");
+  if (/fish|matsya|fisher|aqua|marine|trout|fingerling|pond culture|fisherman|fisherfolk/i.test(text)) res.push("fisher");
+  if (/artisan|craft|handicraft|handloom|weaver|khadi|yarn|blacksmith|carpenter|potter|sculptor|tailor/i.test(text)) res.push("artisan");
+  if (/worker|labour|labor|unorganised|safai|salaried|wage|employment|job seeker|apprentice|rozgar|placement/i.test(text)) res.push("worker");
+  if (/disab|handicap|divyang|blind|deaf|pwd|prosthet|hearing|impairment/i.test(text)) res.push("pwd");
+  if (/senior citizen|old age|elder|vayo|vridh|pension|geriatric/i.test(text)) res.push("senior");
+  if (/cooperat|co-operat|sahakar|pacs|society|federation/i.test(text)) res.push("cooperative");
+  if (/ngo|voluntary organisation|trust|non-profit|society|institution|university|research institution/i.test(text)) res.push("ngo");
+  if (/household|family|citizen|resident|individual|pension|bpl|ration|housing|general public/i.test(text)) res.push("household");
   return res.length ? res : ["household"];
 }
 
@@ -113,7 +135,7 @@ function deriveRestrictions(raw) {
   if (!raw.eligibility) return [];
   return String(raw.eligibility)
     .split(/;\s*|\n+/)
-    .map((s) => s.trim())
+    .map((s) => decodeEntities(s).trim())
     .filter((s) => s.length > 5);
 }
 
