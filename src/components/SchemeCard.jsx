@@ -2,10 +2,11 @@ import { matchScheme } from "../engine/matching.js";
 import { fmtL } from "../engine/format.js";
 import { LevelBadge } from "./LevelBadge.jsx";
 
-export function SchemeCard({ s, profile, onOpen, onCompare, inCompare }) {
+export function SchemeCard({ id, s, profile, onOpen, onCompare, inCompare }) {
   const m = profile ? matchScheme(s, profile) : null;
   return (
     <div
+      id={id}
       className="panel fadein"
       style={{
         padding: "20px",

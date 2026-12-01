@@ -11,6 +11,22 @@ export function Overview({ go, setQuery }) {
   const submit = () => { if (q.trim()) { setQuery(q.trim()); go("discover"); } };
   const central = stats.central;
   const alloc = stats.allocationCr;
+  const featuredIds = [
+    ["pmsgmb", "tour-pm-surya-ghar"],
+    ["pm-kisan", "tour-pm-kisan"],
+    ["ab-pmjay", "tour-ayushman-bharat"],
+    ["pmegp", "tour-pmegp"],
+    ["pmay-g", "tour-pmay-g"],
+  ];
+  const featured = featuredIds
+    .map(([sid, tourId]) => {
+      const item = SCHEMES.find(s => s.id === sid);
+      return item ? { item, tourId } : null;
+    })
+    .filter(Boolean);
+  const cards = featured.length
+    ? featured
+    : [...SCHEMES].sort((a, b) => b.popularity - a.popularity).slice(0, 4).map(item => ({ item, tourId: undefined }));
   return (
     <div className="fadein">
       <section style={{ padding: "58px 0 40px" }}>
@@ -48,8 +64,8 @@ export function Overview({ go, setQuery }) {
       <section style={{ marginBottom: 44 }}>
         <div className="grid-stats">
           <StatCard label="SCHEMES INDEXED" value={stats.total} sub="live catalogue" />
-          <StatCard label="CENTRAL SCHEMES" value={central} sub="ministry-run" />
-          <StatCard label="STATE SCHEMES" value={stats.state} sub="state portal packs" />
+          <StatCard id="tour-central-schemes" label="CENTRAL SCHEMES" value={central} sub="ministry-run" />
+          <StatCard id="tour-state-schemes" label="STATE SCHEMES" value={stats.state} sub="state portal packs" />
           <StatCard label="REPORTED ALLOCATION" value={alloc / 1000} decimals={1} prefix="₹" suffix="k Cr" sub="sum of listed BE, FY 2025-26" />
           <StatCard label="VERIFIED SOURCES" value={stats.withSource} sub="official portal linked" />
         </div>
@@ -99,8 +115,8 @@ export function Overview({ go, setQuery }) {
           <button className="btn ghost" onClick={() => go("discover")}>Open full explorer →</button>
         </div>
         <div className="grid-cards">
-          {[...SCHEMES].sort((a, b) => b.popularity - a.popularity).slice(0, 4).map(s => (
-            <SchemeCard key={s.id} s={s} onOpen={(id) => go("intel", id)} onCompare={() => go("compare")} />
+          {cards.map(({ item, tourId }) => (
+            <SchemeCard key={item.id} id={tourId} s={item} onOpen={(id) => go("intel", id)} onCompare={() => go("compare")} />
           ))}
         </div>
       </section>

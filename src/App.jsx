@@ -84,7 +84,10 @@ function Shell() {
             <div className="mono" style={{ letterSpacing: ".18em", color: "var(--muted)", fontSize: 11 }}>SUBSIDY360 • ECONOMICS PROJECT</div>
             <div style={{ marginTop: 6 }}>Evidence-first interface for navigating government schemes. Not affiliated with the Government of India. Verify all details on official portals.</div>
           </div>
-          <button className="btn ghost" onClick={() => setMethod(true)}>Data methodology</button>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <a href="#tour" className="s360-restart-link" data-tour-restart onClick={() => go("overview")}>Show guide again</a>
+            <button className="btn ghost" onClick={() => setMethod(true)}>Data methodology</button>
+          </div>
         </div>
       </footer>
 

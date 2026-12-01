@@ -1,0 +1,164 @@
+/* Subsidy360 Guided Spotlight Tour — mobile-first (360px base) */
+.s360-overlay {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 9998;
+  pointer-events: none;
+  display: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.s360-overlay.is-active {
+  display: block;
+}
+
+/* Spotlight cutout using box-shadow spread */
+.s360-spotlight {
+  position: fixed;
+  border-radius: 10px;
+  pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.76), 0 0 0 3px #1B7F3B;
+}
+
+/* Tooltip: full width minus 16px margins on phones */
+.s360-tooltip {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 12px;
+  border-top: 4px solid #1B7F3B;
+  background: #ffffff;
+  color: #111827;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+
+.s360-counter {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1B7F3B;
+  margin-bottom: 6px;
+}
+
+.s360-text {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.s360-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* 44x44px minimum tap targets */
+.s360-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.s360-skip {
+  background: transparent;
+  color: #374151;
+  border-color: #d1d5db;
+}
+
+.s360-next {
+  background: #1B7F3B;
+  color: #ffffff;
+}
+
+.s360-btn:focus-visible,
+.s360-restart-link:focus-visible {
+  outline: 3px solid #1B7F3B;
+  outline-offset: 2px;
+}
+
+/* Inline SVG brand-green arrow */
+.s360-arrow {
+  position: fixed;
+  z-index: 10001;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  color: #1B7F3B;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+
+.s360-arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  stroke: #ffffff;
+  stroke-width: 1.5;
+  animation: s360-bounce 1s ease-in-out infinite;
+}
+
+.s360-arrow[data-dir="up"]    { transform: rotate(0deg); }
+.s360-arrow[data-dir="down"]  { transform: rotate(180deg); }
+.s360-arrow[data-dir="left"]  { transform: rotate(-90deg); }
+.s360-arrow[data-dir="right"] { transform: rotate(90deg); }
+
+@keyframes s360-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+
+/* "Show guide again" link */
+.s360-restart-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 0;
+  color: #1B7F3B;
+  font-size: 16px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Tablet enhancement */
+@media (min-width: 768px) {
+  .s360-tooltip {
+    width: 320px;
+    max-width: 320px;
+    padding: 18px;
+  }
+}
+
+/* Desktop enhancement */
+@media (min-width: 1024px) {
+  .s360-tooltip {
+    max-width: 320px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.34);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s360-arrow svg {
+    animation: none;
+  }
+}

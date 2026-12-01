@@ -1,9 +1,9 @@
 import { useCountUp } from "./useCountUp.js";
 
-export function StatCard({ label, value, suffix, prefix, decimals = 0, sub }) {
+export function StatCard({ id, label, value, suffix, prefix, decimals = 0, sub }) {
   const v = useCountUp(value);
   return (
-    <div className="panel" style={{ padding: "16px 16px 14px" }}>
+    <div id={id} className="panel" style={{ padding: "16px 16px 14px" }}>
       <div className="tt" style={{ marginBottom: 8 }}>{label}</div>
       <div className="mono" style={{ fontSize: "clamp(20px,2.4vw,27px)", fontWeight: 600, color: "var(--paper)" }}>
         {prefix}{v.toLocaleString("en-IN", { maximumFractionDigits: decimals, minimumFractionDigits: decimals })}{suffix}
