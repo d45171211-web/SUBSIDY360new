@@ -19,6 +19,7 @@ export async function loadBudgetPacks(manifestEntries) {
 
   const bySchemeId = new Map();
   const byMinistry = new Map();
+  const demoBudgets = [];
   let trend = [];
   let sectorSplit = [];
   const metas = [];
@@ -27,7 +28,23 @@ export async function loadBudgetPacks(manifestEntries) {
     metas.push({ id: entry.id, ...(json.meta || {}) });
     for (const row of json.schemes || []) {
       if (!row.schemeId) continue;
-      bySchemeId.set(row.schemeId, { fy: row.fy ?? null, be: num(row.be), re: num(row.re), actual: num(row.actual) });
+      const rec = {
+        schemeId: row.schemeId,
+        short: row.short || row.schemeId,
+        ministry: row.ministry || null,
+        fy: row.fy ?? null,
+        be: num(row.be),
+        re: num(row.re),
+        actual: num(row.actual),
+        rePrev24_25: num(row.rePrev24_25),
+        actualPrev23_24: num(row.actualPrev23_24),
+        beneficiaries: num(row.beneficiaries),
+        beneficiaryLabel: row.beneficiaryLabel || null,
+        outcomeLabel: row.outcomeLabel || null,
+        sourceUrl: row.sourceUrl || null,
+      };
+      bySchemeId.set(row.schemeId, rec);
+      if (rec.ministry && rec.beneficiaries) demoBudgets.push(rec);
     }
     for (const row of json.ministries || []) {
       byMinistry.set(row.ministryKey, { fy: row.fy ?? null, be: num(row.be), re: num(row.re), actual: num(row.actual) });
@@ -39,5 +56,5 @@ export async function loadBudgetPacks(manifestEntries) {
       sectorSplit = json.sectorSplit.map((s) => ({ name: s.name, v: num(s.v), c: s.c }));
     }
   }
-  return { bySchemeId, byMinistry, trend, sectorSplit, metas };
+  return { bySchemeId, byMinistry, demoBudgets, trend, sectorSplit, metas };
 }

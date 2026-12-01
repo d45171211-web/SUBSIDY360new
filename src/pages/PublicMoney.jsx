@@ -1,6 +1,27 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, Legend } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, Legend, Sankey } from "recharts";
 import { BUDGET_TREND, SECTOR_SPLIT } from "../data/publicMoney.js";
 import { useCatalogue } from "../context/CatalogueContext.jsx";
+import { fmtCr } from "../engine/format.js";
+
+function SankeyNode({ x, y, width, height, index, payload }) {
+  const isLeft = x < 160;
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={Math.max(height, 4)} fill={index === 0 ? "#1F3B2E" : "#1B7F3B"} rx={2} />
+      <text
+        x={isLeft ? x + width + 6 : x - 6}
+        y={y + Math.max(height, 4) / 2}
+        textAnchor={isLeft ? "start" : "end"}
+        dominantBaseline="central"
+        fontSize={11}
+        fill="var(--paper)"
+        fontWeight={600}
+      >
+        {payload.name}
+      </text>
+    </g>
+  );
+}
 
 export function PublicMoney({ openMethod }) {
   const { schemes: SCHEMES, budget, facets } = useCatalogue();
@@ -13,6 +34,37 @@ export function PublicMoney({ openMethod }) {
   const trend = budget.trend.length ? budget.trend : BUDGET_TREND;
   const split = budget.sectorSplit.length ? budget.sectorSplit : SECTOR_SPLIT;
   const byMinistry = [...facets.ministries].slice(0, 8);
+  const demoBudgets = budget.demoBudgets || [];
+
+  const sankeyData = (() => {
+    if (!demoBudgets.length) return null;
+    const nodes = [{ name: "Union Budget (4 Schemes)" }];
+    const links = [];
+    demoBudgets.forEach((d) => {
+      const mIdx = nodes.push({ name: d.ministry }) - 1;
+      const sIdx = nodes.push({ name: d.short }) - 1;
+      const oIdx = nodes.push({ name: d.outcomeLabel || d.short }) - 1;
+      links.push({ source: 0, target: mIdx, value: d.be });
+      links.push({ source: mIdx, target: sIdx, value: d.be });
+      links.push({ source: sIdx, target: oIdx, value: d.be });
+    });
+    return { nodes, links };
+  })();
+
+  const costPerBen = demoBudgets.map((d) => {
+    const inrTotal = (d.be || 0) * 1e7; // ₹ Crore -> ₹
+    const perBen = d.beneficiaries > 0 ? Math.round(inrTotal / d.beneficiaries) : 0;
+    return {
+      id: d.schemeId,
+      name: d.short,
+      perBeneficiary: perBen,
+      be: d.be,
+      rePrev: d.rePrev24_25,
+      actualPrev: d.actualPrev23_24,
+      beneficiaryLabel: d.beneficiaryLabel,
+      sourceUrl: d.sourceUrl,
+    };
+  });
   return (
     <div className="fadein" style={{ padding: "34px 0" }}>
       <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, alignItems: "baseline" }}>
@@ -105,6 +157,83 @@ export function PublicMoney({ openMethod }) {
           <div style={{ fontSize: 12, color: "var(--muted2)" }}>Utilisation shown only where Actuals exist.</div>
         </div>
       </div>
+
+      {/* Follow the Rupee Sankey + Cost per Beneficiary (4 Demo Schemes) */}
+      {sankeyData && (
+        <div className="panel" style={{ padding: 20, marginTop: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 6 }}>
+            <div>
+              <div className="eyebrow gold" style={{ marginBottom: 4 }}>Follow the Rupee · FY 2025-26</div>
+              <h3 className="sec" style={{ fontSize: 19 }}>Union Budget → Ministry → Scheme → Beneficiary</h3>
+            </div>
+            <a href="https://www.indiabudget.gov.in/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: "var(--cy)", textDecoration: "underline", fontWeight: 600 }}>
+              Source: indiabudget.gov.in ↗
+            </a>
+          </div>
+          <p style={{ fontSize: 12.5, color: "var(--muted)", marginBottom: 12 }}>
+            Flows show FY 2025-26 Budget Estimates (₹ crore) across India's 4 flagship demonstration schemes.
+          </p>
+          <div style={{ height: 300, overflowX: "auto" }}>
+            <div style={{ minWidth: 540, height: "100%" }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <Sankey
+                  data={sankeyData}
+                  node={<SankeyNode />}
+                  nodePadding={24}
+                  margin={{ top: 10, right: 160, bottom: 10, left: 10 }}
+                  link={{ stroke: "#7B9B7D", strokeOpacity: 0.35 }}
+                >
+                  <Tooltip formatter={(v) => [`₹${Number(v).toLocaleString("en-IN")} Cr`, "BE FY 2025-26"]} />
+                </Sankey>
+              </ResponsiveContainer>
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 8, marginTop: 12 }}>
+            {costPerBen.map(c => (
+              <div key={c.id} style={{ padding: 10, borderRadius: 6, background: "var(--bg2)", border: "1px solid var(--line)", fontSize: 12 }}>
+                <div style={{ fontWeight: 700, color: "var(--paper)" }}>{c.name}</div>
+                <div className="mono" style={{ fontSize: 11.5, color: "#1B7F3B" }}>BE 25-26: {fmtCr(c.be)}</div>
+                <div style={{ fontSize: 11, color: "var(--muted)" }}>RE 24-25: {fmtCr(c.rePrev)} · Actual 23-24: {fmtCr(c.actualPrev)}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {costPerBen.length > 0 && (
+        <div className="panel" style={{ padding: 20, marginTop: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 6 }}>
+            <div>
+              <div className="eyebrow em" style={{ marginBottom: 4 }}>Unit Economics Comparison</div>
+              <h3 className="sec" style={{ fontSize: 19 }}>Budget per Beneficiary (BE 2025-26 ÷ Official Beneficiaries)</h3>
+            </div>
+          </div>
+          <p style={{ fontSize: 12.5, color: "var(--muted)", marginBottom: 12 }}>
+            Contrasts capital-grant schemes (PMAY-G, PM Surya Ghar), direct DBT (PM-KISAN), and risk-pooled health insurance (Ayushman Bharat).
+          </p>
+          <div style={{ height: 250 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={costPerBen} margin={{ top: 8, right: 16, left: 10, bottom: 4 }}>
+                <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="name" tick={{ fill: "var(--paper)", fontSize: 11.5 }} />
+                <YAxis tickFormatter={(v) => v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`} tick={{ fill: "var(--muted2)", fontSize: 11 }} />
+                <Tooltip
+                  contentStyle={{ background: "var(--panel)", border: "1px solid var(--line2)", borderRadius: 6, fontSize: 12 }}
+                  formatter={(v, _n, p) => [`₹${Number(v).toLocaleString("en-IN")} / beneficiary`, p.payload.beneficiaryLabel]}
+                />
+                <Bar dataKey="perBeneficiary" fill="#1B7F3B" radius={[4, 4, 0, 0]} maxBarSize={54} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
+            {costPerBen.map(c => (
+              <a key={c.id} href={c.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: "var(--cy)", textDecoration: "underline" }}>
+                {c.name}: ₹{c.perBeneficiary.toLocaleString("en-IN")} ({c.beneficiaryLabel}) ↗
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

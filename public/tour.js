@@ -95,6 +95,7 @@
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isAudienceRoute = () => /^#\/?(live|screen)(\b|\?)/i.test(location.hash);
   const matchesPage = (p) => !p || (location.pathname.split('/').pop() || 'index.html').toLowerCase() === p.toLowerCase() || location.pathname.endsWith('/');
 
   function isVisible(el) {
@@ -168,7 +169,8 @@
     const valid = !isInput || !step.validate || step.validate(targetEl);
 
     tooltip.innerHTML =
-      `<div class="s360-head"><span class="s360-counter">Step ${pos + 1} of ${total}</span></div>` +
+      `<div class="s360-head"><span class="s360-counter">Step ${pos + 1} of ${total}</span>` +
+      `<button type="button" class="s360-btn s360-close-x" data-act="quick-exit" aria-label="Close guide">✕</button></div>` +
       `<div class="s360-progress" aria-hidden="true"><div class="s360-progress-bar" style="width:${pct}%"></div></div>` +
       `<h3 id="s360-title" class="s360-title">${step.title}</h3>` +
       `<p class="s360-text">${step.text}</p>` +
@@ -180,6 +182,7 @@
       (isInfo || isInput ? `<button type="button" class="s360-btn s360-next" data-act="next" ${valid ? '' : 'disabled'}>${step.finishLabel || 'Next'}</button>` : '') +
       `</div></div>`;
 
+    tooltip.querySelector('[data-act="quick-exit"]').addEventListener('click', () => endTour(true));
     tooltip.querySelector('[data-act="skip"]').addEventListener('click', askSkip);
     tooltip.querySelector('[data-act="back"]')?.addEventListener('click', () => moveStep(-1));
     const nextBtn = tooltip.querySelector('[data-act="next"]');
@@ -290,13 +293,15 @@
   }
 
   // Capture-phase blocker: only highlighted target, tour controls, and header Guide button work.
+  // Never trap phone users if target disappears or route changes to #live / #screen.
   function onDocClick(e) {
     if (!active) return;
+    if (isAudienceRoute() || !targetEl || !isVisible(targetEl)) { endTour(false); return; }
     const guideBtn = document.querySelector('#tour-guide-btn');
     if (guideBtn?.contains(e.target)) return;
     if (tooltip?.contains(e.target)) return;
     const step = TOUR_STEPS[rawIdx];
-    if (targetEl?.contains(e.target)) {
+    if (targetEl.contains(e.target)) {
       if (step?.type === 'click') {
         store.set(STEP_KEY, String(rawIdx + 1));
         store.set(NAV_KEY, '1');
@@ -367,11 +372,17 @@
   }
 
   async function init() {
+    window.addEventListener('hashchange', () => {
+      if (isAudienceRoute()) {
+        document.querySelector('.s360-resume-banner')?.remove();
+        if (active) endTour(false);
+      }
+    });
     document.addEventListener('click', (e) => {
       if (e.target.closest('#tour-guide-btn')) { e.preventDefault(); start(0); }
     }, true);
 
-    if (!store.ok() || store.get(DONE_KEY)) return;
+    if (isAudienceRoute() || !store.ok() || store.get(DONE_KEY)) return;
     const ready = await waitForEl('#tour-central-schemes', 6000);
     if (!ready) return;
 

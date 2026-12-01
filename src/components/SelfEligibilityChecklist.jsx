@@ -59,12 +59,12 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
       "No previous disqualification, wilful default, or barred status on government assistance",
     ];
 
-  // Track checked state of each condition (default all true so users see their clear path)
-  const [checkedState, setCheckedState] = useState(() => rawRestrictions.map(() => true));
+  // Track checked state of each condition (default false so user self-verifies without fake eligibility)
+  const [checkedState, setCheckedState] = useState(() => rawRestrictions.map(() => false));
 
   // Reset when scheme changes
   useEffect(() => {
-    setCheckedState(rawRestrictions.map(() => true));
+    setCheckedState(rawRestrictions.map(() => false));
   }, [scheme.id]);
 
   const toggleCheck = (index) => {
@@ -132,7 +132,9 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
       </div>
 
       <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 14, lineHeight: 1.5 }}>
-        Check off each requirement below that applies to you. If you meet all items, <b>you are fully eligible without any problem</b>. If an item does not match your current situation, the system will highlight the exact issue and suggest easier alternatives.
+        {profile
+          ? "Tick each requirement below that applies to your profile. Unchecked items highlight potential blockers and alternative schemes."
+          : "No profile loaded yet. Tick each requirement you personally satisfy (or complete My Eligibility for a scored check) — final eligibility is decided only by the official portal."}
       </p>
 
       {/* Checklist items */}
@@ -209,10 +211,10 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
         >
           <div>
             <div style={{ fontWeight: 600, fontSize: 14.5, color: "var(--paper)", display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ color: "var(--em)", fontSize: 16 }}>✓</span> All Requirements Met — You are Eligible!
+              <span style={{ color: "var(--em)", fontSize: 16 }}>✓</span> Self-Check Complete — Criteria Checked
             </div>
             <div style={{ fontSize: 12.5, color: "var(--txt)", marginTop: 3 }}>
-              You are not in any problem for <b>{scheme.short}</b>. Your profile and checked criteria satisfy all official requirements.
+              You checked all listed criteria for <b>{scheme.short}</b>. Confirm official documentation and cut-offs on the government portal before applying.
             </div>
           </div>
           {onOpenIntel && (

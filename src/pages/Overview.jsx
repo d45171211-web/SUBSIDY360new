@@ -68,6 +68,9 @@ export function Overview({ go, setQuery, compare = [], toggleCompare }) {
         </div>
         <div style={{ display: "flex", gap: 12, marginTop: 30, flexWrap: "wrap" }}>
           <button className="btn pri" onClick={() => go("eligibility")}>Find schemes for me →</button>
+          <button className="btn sec" onClick={() => go("story")}>👨‍👩‍👧‍👦 One Family Story</button>
+          <button className="btn sec" onClick={() => go("intel", "pmsgmb")}>☀️ Solar Payback</button>
+          <button className="btn sec" onClick={() => go("live")}>📱 Live Audience</button>
           <button className="btn sec" onClick={() => go("money")}>View public money</button>
         </div>
       </section>

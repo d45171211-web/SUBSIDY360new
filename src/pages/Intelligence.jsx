@@ -1,23 +1,46 @@
+import { useState } from "react";
 import { useCatalogue } from "../context/CatalogueContext.jsx";
 import { matchScheme } from "../engine/matching.js";
 import { fmtL, fmtCr, appLabel } from "../engine/format.js";
 import { LevelBadge } from "../components/LevelBadge.jsx";
 import { Check } from "../components/Check.jsx";
 import { SelfEligibilityChecklist } from "../components/SelfEligibilityChecklist.jsx";
+import { SolarPaybackCalculator } from "../components/SolarPaybackCalculator.jsx";
+import { QrCodeSvg } from "../components/QrCodeSvg.jsx";
+import { STORY_CHAPTERS } from "../data/story.js";
 
 export function Intelligence({ schemeId, go, profile, setSchemeId }) {
   const { schemes: SCHEMES, budget } = useCatalogue();
+  const [lang, setLang] = useState("en");
   const s = SCHEMES.find(x => x.id === schemeId) || SCHEMES[0];
   if (!s) return null;
   const alloc = budget.bySchemeId.get(s.id) || s.allocationCr;
   const m = matchScheme(s, profile || {});
+  const demoInfo = STORY_CHAPTERS.find(c => c.schemeId === s.id);
+  const demoIds = new Set(STORY_CHAPTERS.map(c => c.schemeId));
+  const dropdownSchemes = [
+    ...STORY_CHAPTERS.map(c => SCHEMES.find(x => x.id === c.schemeId)).filter(Boolean),
+    ...SCHEMES.filter(x => !demoIds.has(x.id)).slice(0, 196),
+  ];
+  const officialUrl = demoInfo?.sourceUrl || s.sourceUrl || `https://www.myscheme.gov.in/schemes/${s.id}`;
   return (
     <div className="fadein" style={{ padding: "34px 0" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+      <div className="no-print" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
         <div className="eyebrow">Scheme Intelligence</div>
-        <select id="tour-intel-select" className="sel" style={{ width: "auto", maxWidth: "100%", padding: "7px 10px", fontSize: 12.5 }} value={s.id} onChange={e => setSchemeId(e.target.value)} aria-label="Switch scheme">
-          {SCHEMES.slice(0, 200).map(x => <option key={x.id} value={x.id}>{x.short}</option>)}
-        </select>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", maxWidth: "100%" }}>
+          {demoInfo && (
+            <div style={{ display: "flex", gap: 4 }} role="group" aria-label="Language switch">
+              <button type="button" className={`chip ${lang === "en" ? "on" : ""}`} onClick={() => setLang("en")} style={{ minHeight: 40, padding: "4px 10px" }}>EN</button>
+              <button type="button" className={`chip ${lang === "hi" ? "on" : ""}`} onClick={() => setLang("hi")} style={{ minHeight: 40, padding: "4px 10px" }}>हिंदी</button>
+            </div>
+          )}
+          <button type="button" className="btn sec" style={{ minHeight: 40, padding: "6px 12px" }} onClick={() => window.print()}>
+            ⎙ Download / Print card
+          </button>
+          <select id="tour-intel-select" className="sel" style={{ width: "auto", maxWidth: "100%", padding: "7px 10px", fontSize: 12.5 }} value={s.id} onChange={e => setSchemeId(e.target.value)} aria-label="Switch scheme">
+            {dropdownSchemes.map(x => <option key={x.id} value={x.id}>{x.short}</option>)}
+          </select>
+        </div>
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
         <LevelBadge level={s.level} />
@@ -25,8 +48,18 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
         {s.verified ? <span className="badge b-verified">◷ Last verified {s.verified}</span> : <span className="badge b-nr">! Last verified not reported</span>}
         {s.status !== "Active" && <span className="badge b-nr">! {s.status}</span>}
       </div>
-      <h2 className="sec" style={{ fontSize: "clamp(22px,3.4vw,32px)" }}>{s.short}</h2>
+      <h2 className="sec" style={{ fontSize: "clamp(22px,3.4vw,32px)" }}>
+        {lang === "hi" && demoInfo ? demoInfo.titleHi : s.short}
+      </h2>
       <p style={{ color: "var(--muted)", margin: "4px 0 22px", maxWidth: 700 }}>{s.name} · {s.dept}</p>
+
+      {lang === "hi" && demoInfo && (
+        <div className="panel" style={{ padding: 16, marginBottom: 16, borderLeft: "4px solid #1B7F3B" }}>
+          <div className="tt" style={{ marginBottom: 4 }}>हिंदी सारांश ({demoInfo.amountLabelHi})</div>
+          <div style={{ fontSize: 14.5, fontWeight: 600, color: "var(--paper)", marginBottom: 4 }}>{demoInfo.subAmountHi}</div>
+          <p style={{ fontSize: 14, color: "var(--txt)" }}>{demoInfo.textHi}</p>
+        </div>
+      )}
 
       <div className="two-col" style={{ alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -35,7 +68,7 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
             <p style={{ fontSize: 14.5 }}>{s.benefit ? `${s.benefit}.` : "Benefit details not reported by the source. Verify on the official portal below."}</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 150px), 1fr))", gap: 12, marginTop: 16 }}>
               {[["Benefit type", s.benefitType || "Not reported"], ["Maximum support", s.maxBenefitL != null ? fmtL(s.maxBenefitL) : "Not reported"],
-                ["Who can benefit", s.applicants.length ? s.applicants.map(appLabel).join(", ") : "Not reported"], ["Availability", s.states === "all" ? "All India" : (s.states.join(", ") || "Not reported")]].map(([k, v]) => (
+              ["Who can benefit", s.applicants.length ? s.applicants.map(appLabel).join(", ") : "Not reported"], ["Availability", s.states === "all" ? "All India" : (s.states.join(", ") || "Not reported")]].map(([k, v]) => (
                 <div key={k} style={{ borderLeft: "2px solid var(--line2)", paddingLeft: 12, minWidth: 0 }}>
                   <div className="tt" style={{ marginBottom: 3 }}>{k}</div>
                   <div style={{ fontSize: 13.5, color: k === "Maximum support" && s.maxBenefitL != null ? "var(--gold)" : "var(--txt)", fontWeight: k === "Maximum support" ? 600 : 400, wordBreak: "break-word" }} className={k === "Maximum support" ? "mono" : ""}>{v}</div>
@@ -88,6 +121,17 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
             </div>
           </div>
 
+          {s.id === "pmsgmb" ? (
+            <SolarPaybackCalculator />
+          ) : (
+            <div className="panel no-print" style={{ padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+              <span style={{ fontSize: 13, color: "var(--muted)" }}>Want to model PM Surya Ghar solar break-even payback?</span>
+              <button type="button" className="btn sec" style={{ minHeight: 44 }} onClick={() => setSchemeId("pmsgmb")}>
+                ☀️ Open Solar Payback Calculator →
+              </button>
+            </div>
+          )}
+
           <SelfEligibilityChecklist
             scheme={s}
             match={m}
@@ -126,10 +170,14 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
           <div className="panel" style={{ padding: 20, borderColor: "var(--line2)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
               <span className="eyebrow em">Match analysis</span>
-              {m.score != null && <span className="mono" style={{ fontSize: 20, fontWeight: 600, color: m.score >= 70 ? "var(--em)" : "var(--amber)" }}>{m.score}%</span>}
+              {m.score != null ? (
+                <span className="mono" style={{ fontSize: 20, fontWeight: 600, color: m.score >= 70 ? "var(--em)" : "var(--amber)" }}>{m.score}%</span>
+              ) : (
+                <span className="badge b-nr">Profile needed</span>
+              )}
             </div>
             <p style={{ fontSize: 12, color: "var(--muted2)", marginBottom: 8 }}>
-              Why this scheme {profile ? "matches your profile" : "would be evaluated"} — reason-coded eligibility logic.
+              {profile ? "Why this scheme matches your profile — reason-coded eligibility logic." : "Build a profile in My Eligibility for a personalised score. Criteria below show published scheme rules."}
             </p>
             {m.checks.map(c => <Check key={c.k} c={c} />)}
             {!profile && <button className="btn pri" style={{ marginTop: 14, width: "100%", justifyContent: "center" }} onClick={() => go("eligibility")}>Build my profile →</button>}
@@ -143,9 +191,15 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
             <p style={{ fontSize: 12.5, color: "#FFFFFF", marginTop: 8 }}>
               Always confirm current guidelines, rates and cut-offs on the official portal before applying. Record last verified {s.verified || "Not reported"} · source: {s.provenance?.connector || "bundled-seed"}.
             </p>
+            <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              <QrCodeSvg value={officialUrl} size={86} label={`QR code to ${officialUrl}`} />
+              <a href={officialUrl} target="_blank" rel="noopener noreferrer" style={{ color: "#FFFFFF", fontSize: 12.5, textDecoration: "underline", wordBreak: "break-all" }}>
+                Scan or open official portal ↗
+              </a>
+            </div>
           </div>
-          <button className="btn sec" onClick={() => go("compare")}>Compare with other schemes →</button>
-          <button className="btn sec" onClick={() => go("combine")}>Test scheme combinations →</button>
+          <button className="btn sec no-print" onClick={() => go("compare")}>Compare with other schemes →</button>
+          <button className="btn sec no-print" onClick={() => go("combine")}>Test scheme combinations →</button>
         </div>
       </div>
     </div>

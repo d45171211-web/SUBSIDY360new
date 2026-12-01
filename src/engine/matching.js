@@ -13,6 +13,20 @@ function normKey(str) {
  * Evaluates schemes against actual recorded government criteria.
  */
 export function matchScheme(s, p = {}) {
+  const hasProfile = Boolean(
+    p && (
+      p.state ||
+      (Array.isArray(p.applicants) && p.applicants.length > 0) ||
+      p.applicant ||
+      (Array.isArray(p.sectors) && p.sectors.length > 0) ||
+      p.sector ||
+      p.income ||
+      p.turnover ||
+      p.invest != null ||
+      p.stage ||
+      p.loan != null
+    )
+  );
   const checks = [];
   const whyMatched = [];
   const verificationNeeded = [];
@@ -60,6 +74,12 @@ export function matchScheme(s, p = {}) {
         whyMatched.push("Specially designed for rural / village areas");
       } else if (p.areaType === "urban" && isUrbanScheme) {
         whyMatched.push("Specifically caters to urban / municipal areas");
+      } else if (p.areaType === "urban" && /\b(gramin|rural)\b/i.test(s.name || "") && !isUrbanScheme) {
+        hardMismatch = true;
+        checks.push({ k: "Area", state: "warn", note: "Rural / Gramin scheme — urban households are excluded" });
+      } else if (p.areaType === "rural" && /\b(urban|shehri)\b/i.test(s.name || "") && !isRuralScheme) {
+        hardMismatch = true;
+        checks.push({ k: "Area", state: "warn", note: "Urban / Shehri scheme — rural households are excluded" });
       }
     }
   } else {
@@ -359,7 +379,17 @@ export function matchScheme(s, p = {}) {
     verificationNeeded.push("Submission of official application form with prescribed portal attachments");
   }
 
-  // Compute final score and match category
+  // Compute final score and match category (never fake 100% without a profile)
+  if (!hasProfile) {
+    return {
+      checks,
+      score: null,
+      matchCategory: "unassessed",
+      whyMatched: [],
+      verificationNeeded: Array.from(new Set(verificationNeeded)),
+    };
+  }
+
   let score = total ? Math.round((pass / total) * 100) : 50;
   if (hardMismatch) {
     score = Math.min(score, 30);
