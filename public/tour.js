@@ -3,6 +3,7 @@
   const DONE_KEY = 'subsidy360_tour_done';
   const STEP_KEY = 'subsidy360_tour_step';
   const NAV_KEY = 'subsidy360_tour_nav';
+  const REDIRECT_DELAY_MS = 550; // Deliberate pause so users can follow transitions clearly.
 
   const bridge = () => window.__SUBSIDY360_TOUR_BRIDGE__;
   const isMobileNav = () => {
@@ -13,41 +14,75 @@
   const closeMenu = () => bridge()?.setMenuOpen(false);
   const ensureTab = (t, sel) => { if (!document.querySelector(sel)) bridge()?.goTab(t); };
 
-  // Full interactive step definitions: Discover -> Qualify -> Compare -> Understand
+  // Trigger React-compatible input & change events on native inputs/selects.
+  function setNativeValue(el, val) {
+    const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    const desc = Object.getOwnPropertyDescriptor(proto, 'value');
+    if (desc && desc.set) desc.set.call(el, val);
+    else el.value = val;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // Fill the custom SearchableDropdown with a sample option via its real UI.
+  function fillSearchDropdown(container, sampleText) {
+    const wrap = container.querySelector('.sdrop-input-wrap');
+    const inp = container.querySelector('input');
+    if (wrap) wrap.click();
+    if (inp) setNativeValue(inp, sampleText);
+    return new Promise((res) => {
+      setTimeout(() => {
+        const items = [...container.querySelectorAll('.sdrop-item')];
+        const match = items.find((it) => it.textContent.toLowerCase().includes(sampleText.toLowerCase())) || items[0];
+        if (match) match.click();
+        setTimeout(res, 50);
+      }, 60);
+    });
+  }
+
+  // Step definitions: Compact mobile-ready Overview -> State dropdown -> Detailed Eligibility -> Single crisp step per remaining tool
   const TOUR_STEPS = [
-    { id: 'overview-stats', selector: '#tour-overview-stats', type: 'info', title: 'Live Scheme Catalogue', text: 'See indexed Central Government Schemes, State Government Schemes, and reported allocations.', page: 'index.html', before: () => ensureTab('overview', '#tour-overview-stats') },
-    { id: 'hero-search', selector: '#tour-hero-search', type: 'input', title: 'Search Schemes', text: 'Type a scheme such as PM Surya Ghar or tap "Fill example for me".', page: 'index.html', example: 'PM Surya Ghar', validate: (el) => el.value.trim().length > 0, before: () => ensureTab('overview', '#tour-hero-search') },
-    { id: 'hero-search-btn', selector: '#tour-hero-search-btn', type: 'click', title: 'Run Search', text: 'Click Search to open Discover Schemes and view matching records.', page: 'index.html', before: () => ensureTab('overview', '#tour-hero-search-btn') },
-    { id: 'discover-level', selector: '#tour-filter-level', type: 'input', title: 'Filter Central vs State', text: 'Select Central or State Government Schemes (or fill the Central example).', page: 'index.html', example: 'Central', validate: (el) => el.value !== '', before: () => ensureTab('discover', '#tour-filter-level') },
-    { id: 'discover-sort', selector: '#tour-discover-sort', type: 'input', title: 'Sort Results', text: 'Choose Popular (or Highest benefit) to reorder the matching schemes.', page: 'index.html', example: 'popular', validate: (el) => el.value !== '', before: () => ensureTab('discover', '#tour-discover-sort') },
-    { id: 'discover-compare', selector: '#tour-discover-grid [data-tour="compare-btn"]', type: 'click', title: 'Add to Comparison', text: 'Click + Compare on PM Surya Ghar to save it for side-by-side comparison.', page: 'index.html', before: () => ensureTab('discover', '#tour-discover-grid') },
-    { id: 'nav-elig-mobile', selector: '.nav-m button[data-nav="eligibility"]', type: 'click', title: 'Open My Eligibility', text: 'Tap My Eligibility in the menu to check which schemes fit your profile.', page: 'index.html', mobileOnly: true, before: openMenu, after: closeMenu },
-    { id: 'nav-elig-desktop', selector: '.nav-d button[data-nav="eligibility"]', type: 'click', title: 'Open My Eligibility', text: 'Click My Eligibility in the header to start the 10-step profile wizard.', page: 'index.html', desktopOnly: true },
-    { id: 'elig-state', selector: '#tour-elig-state-sample', type: 'click', title: 'Step 1: Choose State / UT', text: 'Tap Gujarat to include both Central schemes and Gujarat state schemes.', page: 'index.html', before: () => { if (!document.querySelector('#tour-elig-state-sample')) bridge()?.openEligibilityWizard(); } },
-    { id: 'elig-continue', selector: '#tour-elig-continue', type: 'click', title: 'Advance Profile Wizard', text: 'Click Continue → to move to district, category, income, and project questions.', page: 'index.html', before: () => { if (!document.querySelector('#tour-elig-continue')) bridge()?.openEligibilityWizard(); } },
-    { id: 'elig-results-tab', selector: '#tour-elig-tab-likely', type: 'click', title: 'Explore Matched Schemes', text: 'We loaded a sample profile—click Likely Match to inspect top fits.', page: 'index.html', before: () => { if (!document.querySelector('#tour-elig-tab-likely')) bridge()?.loadSampleEligibility(); } },
-    { id: 'elig-calc', selector: '#tour-calc-cost-input', type: 'input', title: 'Real Cost Calculator', text: 'Enter a project cost (e.g. ₹1,00,000) to calculate out-of-pocket cost vs ceiling.', page: 'index.html', example: '100000', validate: (el) => Number(el.value) > 0, before: () => { if (!document.querySelector('#tour-calc-cost-input')) bridge()?.loadSampleEligibility(); } },
-    { id: 'elig-checklist', selector: '[data-tour="checklist-first"]', type: 'click', title: 'Self-Verification Checklist', text: 'Toggle a condition to see how unmet criteria reveal blockers and alternatives.', page: 'index.html', before: () => { if (!document.querySelector('[data-tour="checklist-first"]')) bridge()?.loadSampleEligibility(); } },
-    { id: 'nav-compare-mobile', selector: '.nav-m button[data-nav="compare"]', type: 'click', title: 'Open Compare', text: 'Tap Compare in the menu to compare schemes side-by-side.', page: 'index.html', mobileOnly: true, before: openMenu, after: closeMenu },
+    // 1. Mobile-optimized compact single card on Overview
+    { id: 'overview-central', selector: '#tour-central-schemes', type: 'info', title: 'Welcome to Subsidy360', text: 'Browse Central & State Government Schemes in one verified catalogue.', page: 'index.html', before: () => ensureTab('overview', '#tour-central-schemes') },
+    // 2. Select State from dropdown menu
+    { id: 'discover-state', selector: '#tour-filter-state', type: 'input', title: 'Select State from Dropdown', text: 'Open the State dropdown to filter schemes (e.g. Gujarat) or tap Fill example.', page: 'index.html', example: 'Gujarat', validate: (el) => el.value !== '', before: () => ensureTab('discover', '#tour-filter-state') },
+    // Discover: single crisp action
+    { id: 'discover-compare', selector: '#tour-discover-grid [data-tour="compare-btn"]', type: 'click', title: 'Add to Compare', text: 'Tap + Compare on PM Surya Ghar to queue it for side-by-side comparison.', page: 'index.html', before: () => ensureTab('discover', '#tour-discover-grid') },
+
+    // My Eligibility (explained in detail)
+    { id: 'nav-elig-mobile', selector: '.nav-m button[data-nav="eligibility"]', type: 'click', title: 'Open My Eligibility', text: 'Tap My Eligibility in the menu to qualify step-by-step.', page: 'index.html', mobileOnly: true, before: openMenu, after: closeMenu },
+    { id: 'nav-elig-desktop', selector: '.nav-d button[data-nav="eligibility"]', type: 'click', title: 'Open My Eligibility', text: 'Click My Eligibility to launch the 10-step qualification wizard.', page: 'index.html', desktopOnly: true },
+    { id: 'elig-state-drop', selector: '#tour-elig-state-dropdown', type: 'input', title: 'Eligibility 1/6 · State / UT', text: 'Select your State from the dropdown to include Central + State portal schemes.', page: 'index.html', example: 'Gujarat', fill: (el) => fillSearchDropdown(el, 'Gujarat'), validate: (el) => Boolean(el.dataset.selected), before: () => { if (!document.querySelector('#tour-elig-state-dropdown')) bridge()?.openEligibilityWizard(); } },
+    { id: 'elig-next-1', selector: '#tour-elig-continue', type: 'click', title: 'Eligibility 2/6 · Next Step', text: 'Click Continue → to set your District and Rural/Urban area classification.', page: 'index.html' },
+    { id: 'elig-area-rural', selector: '#tour-elig-area-rural', type: 'click', title: 'Eligibility 3/6 · Area Type', text: 'Tap Rural (or Urban) so location-targeted schemes like PMAY-G are scored accurately.', page: 'index.html' },
+    { id: 'elig-next-2', selector: '#tour-elig-continue', type: 'click', title: 'Eligibility 4/6 · Beneficiary Roles', text: 'Click Continue → to choose who is applying (Farmer, MSME, Student, Household).', page: 'index.html' },
+    { id: 'elig-role-farmer', selector: '#tour-elig-profile-farmer', type: 'click', title: 'Eligibility 5/6 · Pick Profile Role', text: 'Select Farmer (you can pick multiple roles) to tailor categories and questions.', page: 'index.html' },
+    { id: 'elig-results-tab', selector: '#tour-elig-tab-likely', type: 'click', title: 'Eligibility 6/6 · Match Tiers', text: 'Income, budget, and loan answers group schemes into Likely, Possible & Unlikely fits.', page: 'index.html', before: () => { if (!document.querySelector('#tour-elig-tab-likely')) bridge()?.loadSampleEligibility(); } },
+    { id: 'elig-calc', selector: '#tour-calc-cost-input', type: 'input', title: 'Real Cost Calculator', text: 'Enter a cost (e.g. ₹1,00,000) to see government subsidy caps vs your out-of-pocket cost.', page: 'index.html', example: '100000', validate: (el) => Number(el.value) > 0, before: () => { if (!document.querySelector('#tour-calc-cost-input')) bridge()?.loadSampleEligibility(); } },
+    { id: 'elig-checklist', selector: '[data-tour="checklist-first"]', type: 'click', title: 'Self-Verification Checklist', text: 'Toggle a condition to spot eligibility blockers and view easier alternatives.', page: 'index.html', before: () => { if (!document.querySelector('[data-tour="checklist-first"]')) bridge()?.loadSampleEligibility(); } },
+
+    // Other tools: single crisp step each
+    { id: 'nav-compare-mobile', selector: '.nav-m button[data-nav="compare"]', type: 'click', title: 'Open Compare', text: 'Tap Compare in the menu to evaluate schemes side-by-side.', page: 'index.html', mobileOnly: true, before: openMenu, after: closeMenu },
     { id: 'nav-compare-desktop', selector: '.nav-d button[data-nav="compare"]', type: 'click', title: 'Open Compare', text: 'Click Compare in the header to evaluate schemes side-by-side.', page: 'index.html', desktopOnly: true },
-    { id: 'compare-preset', selector: '[data-tour="compare-preset-housing"]', type: 'click', title: '1-Click Benchmark Preset', text: 'Tap PMAY (Urban) vs PMAY (Gramin) to load a side-by-side comparison.', page: 'index.html', before: () => ensureTab('compare', '[data-tour="compare-preset-housing"]') },
-    { id: 'compare-diff', selector: '#tour-compare-diff', type: 'click', title: 'Highlight Differences', text: 'Toggle Highlight Differences to spot where compared schemes diverge.', page: 'index.html', before: () => { ensureTab('compare', '[data-tour="compare-preset-housing"]'); setTimeout(() => { if (!document.querySelector('#tour-compare-diff')) document.querySelector('[data-tour="compare-preset-housing"]')?.click(); }, 50); } },
+    { id: 'compare-preset', selector: '[data-tour="compare-preset-housing"]', type: 'click', title: 'Compare Side-by-Side', text: 'Tap PMAY (Urban) vs PMAY (Gramin) to compare benefits, rules, and caps.', page: 'index.html', before: () => ensureTab('compare', '[data-tour="compare-preset-housing"]') },
+
     { id: 'nav-combine-mobile', selector: '.nav-m button[data-nav="combine"]', type: 'click', title: 'Open Combination Engine', text: 'Tap Combination Engine in the menu to test stacking two schemes.', page: 'index.html', mobileOnly: true, before: openMenu, after: closeMenu },
     { id: 'nav-combine-desktop', selector: '.nav-d button[data-nav="combine"]', type: 'click', title: 'Open Combination Engine', text: 'Click Combination Engine to check if two schemes can be combined.', page: 'index.html', desktopOnly: true },
-    { id: 'combine-a', selector: '#tour-combine-a', type: 'input', title: 'Select Scheme A', text: 'Pick PMEGP as Scheme A (or tap Fill example for me).', page: 'index.html', example: 'pmegp', validate: (el) => el.value !== '', before: () => ensureTab('combine', '#tour-combine-a') },
-    { id: 'combine-b', selector: '#tour-combine-b', type: 'input', title: 'Select Scheme B', text: 'Pick PM-KISAN as Scheme B to evaluate the policy rule.', page: 'index.html', example: 'pm-kisan', validate: (el) => el.value !== '', before: () => ensureTab('combine', '#tour-combine-b') },
-    { id: 'combine-result', selector: '#tour-combine-result', type: 'info', title: 'Combination Verdict', text: 'Review the verified rule or explicit "not established" status—no guesswork.', page: 'index.html', before: () => { ensureTab('combine', '#tour-combine-a'); setTimeout(() => { const a = document.querySelector('#tour-combine-a'), b = document.querySelector('#tour-combine-b'); if (a && !a.value) setNativeValue(a, 'pmegp'); if (b && !b.value) setNativeValue(b, 'pm-kisan'); }, 60); } },
-    { id: 'nav-intel-mobile', selector: '.nav-m button[data-nav="intel"]', type: 'click', title: 'Open Scheme Intelligence', text: 'Tap Scheme Intelligence in the menu to inspect full scheme dossiers.', page: 'index.html', mobileOnly: true, before: openMenu, after: closeMenu },
-    { id: 'nav-intel-desktop', selector: '.nav-d button[data-nav="intel"]', type: 'click', title: 'Open Scheme Intelligence', text: 'Click Scheme Intelligence to inspect documents, process, and official links.', page: 'index.html', desktopOnly: true },
-    { id: 'intel-select', selector: '#tour-intel-select', type: 'input', title: 'Inspect a Scheme Dossier', text: 'Switch to Ayushman Bharat (up to ₹5 Lakh) to inspect benefits and documents.', page: 'index.html', example: 'ab-pmjay', validate: (el) => el.value === 'ab-pmjay' || el.value !== '', before: () => ensureTab('intel', '#tour-intel-select') },
-    { id: 'nav-money-mobile', selector: '.nav-m button[data-nav="money"]', type: 'click', title: 'Open Public Money', text: 'Tap Public Money in the menu to explore Union Budget allocations.', page: 'index.html', mobileOnly: true, before: openMenu, after: closeMenu },
+    { id: 'combine-a', selector: '#tour-combine-a', type: 'input', title: 'Test Scheme Combination', text: 'Pick PMEGP to check verified policy combination rules against another scheme.', page: 'index.html', example: 'pmegp', validate: (el) => el.value !== '', before: () => ensureTab('combine', '#tour-combine-a') },
+
+    { id: 'nav-intel-mobile', selector: '.nav-m button[data-nav="intel"]', type: 'click', title: 'Open Scheme Intelligence', text: 'Tap Scheme Intelligence in the menu for documents and portal links.', page: 'index.html', mobileOnly: true, before: openMenu, after: closeMenu },
+    { id: 'nav-intel-desktop', selector: '.nav-d button[data-nav="intel"]', type: 'click', title: 'Open Scheme Intelligence', text: 'Click Scheme Intelligence to read benefits, documents, and portal links.', page: 'index.html', desktopOnly: true },
+    { id: 'intel-select', selector: '#tour-intel-select', type: 'input', title: 'Inspect Scheme Dossier', text: 'Select Ayushman Bharat (up to ₹5 Lakh) to review full eligibility and documents.', page: 'index.html', example: 'ab-pmjay', validate: (el) => el.value !== '', before: () => ensureTab('intel', '#tour-intel-select') },
+
+    { id: 'nav-money-mobile', selector: '.nav-m button[data-nav="money"]', type: 'click', title: 'Open Public Money', text: 'Tap Public Money in the menu to view Union Budget allocations.', page: 'index.html', mobileOnly: true, before: openMenu, after: closeMenu },
     { id: 'nav-money-desktop', selector: '.nav-d button[data-nav="money"]', type: 'click', title: 'Open Public Money', text: 'Click Public Money to inspect budget estimates (BE), RE, and Actuals.', page: 'index.html', desktopOnly: true },
-    { id: 'public-money-charts', selector: '#tour-public-money', type: 'info', title: 'Budget & Sector Charts', text: 'Compare FY 2025-26 allocations by scheme and sector split.', page: 'index.html', before: () => ensureTab('money', '#tour-public-money') },
+    { id: 'public-money-chart', selector: '#tour-public-money-top', type: 'info', title: 'Union Budget Allocations', text: 'Inspect FY 2025-26 Budget Estimates by scheme, sector split, and yearly trends.', page: 'index.html', before: () => ensureTab('money', '#tour-public-money-top') },
+
     { id: 'nav-about-mobile', selector: '.nav-m button[data-nav="about"]', type: 'click', title: 'Open About', text: 'Tap About in the menu to read Subsidy360\'s transparency principles.', page: 'index.html', mobileOnly: true, before: openMenu, after: closeMenu },
-    { id: 'nav-about-desktop', selector: '.nav-d button[data-nav="about"]', type: 'click', title: 'Open About', text: 'Click About to read Subsidy360\'s evidence-first methodology.', page: 'index.html', desktopOnly: true },
-    { id: 'open-methodology', selector: '#tour-open-methodology', type: 'click', title: 'Data Methodology Drawer', text: 'Click to open the provenance glossary (Official source, Last verified, Not reported).', page: 'index.html', before: () => ensureTab('about', '#tour-open-methodology') },
-    { id: 'close-methodology', selector: '#tour-drawer-close', type: 'click', title: 'Close Drawer', text: 'Click Close ✕ to dismiss the methodology drawer.', page: 'index.html', before: () => { ensureTab('about', '#tour-open-methodology'); setTimeout(() => { if (!document.querySelector('#tour-drawer-close')) document.querySelector('#tour-open-methodology')?.click(); }, 60); } },
-    { id: 'tour-done', selector: '#tour-guide-btn', type: 'info', title: "You're ready!", text: 'You completed the Subsidy360 tour. Reopen it anytime from the Guide button.', page: 'index.html', finishLabel: 'Finish' }
+    { id: 'nav-about-desktop', selector: '.nav-d button[data-nav="about"]', type: 'click', title: 'Open About', text: 'Click About to view data provenance and methodology.', page: 'index.html', desktopOnly: true },
+    { id: 'open-methodology', selector: '#tour-open-methodology', type: 'click', title: 'Data Methodology', text: 'Click to open the provenance glossary (Official source, Last verified, Not reported).', page: 'index.html', before: () => ensureTab('about', '#tour-open-methodology') },
+
+    { id: 'tour-done', selector: '#tour-guide-btn', type: 'info', title: "You're ready!", text: 'You completed the Subsidy360 guide. Reopen it anytime from the Guide button.', page: 'index.html', finishLabel: 'Finish' }
   ];
 
   // Safe localStorage wrapper; auto-start skips quietly if blocked, Guide button still works.
@@ -70,18 +105,7 @@
     return r.width > 0 && r.height > 0;
   }
 
-  // Trigger React-compatible input & change events on controlled inputs/selects.
-  function setNativeValue(el, val) {
-    const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
-    const desc = Object.getOwnPropertyDescriptor(proto, 'value');
-    if (desc && desc.set) desc.set.call(el, val);
-    else el.value = val;
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-
-  // Wait for element to mount/become visible (MutationObserver + short polling fallback).
-  function waitForEl(selector, timeout = 2200) {
+  function waitForEl(selector, timeout = 2400) {
     return new Promise((resolve) => {
       const check = () => { const el = document.querySelector(selector); return isVisible(el) ? el : null; };
       const immediate = check();
@@ -99,7 +123,7 @@
   }
 
   let active = false, rawIdx = 0, targetEl = null, preSnapshot = null, rafId = 0, runToken = 0;
-  let overlay, spotlight, arrow, tooltip, confirmMode = false;
+  let overlay, spotlight, arrow, tooltip, confirmMode = false, stepTimer = 0;
 
   const activeSteps = () => {
     const mob = isMobileNav();
@@ -161,9 +185,10 @@
     const nextBtn = tooltip.querySelector('[data-act="next"]');
     nextBtn?.addEventListener('click', () => moveStep(1));
     const fillBtn = tooltip.querySelector('[data-act="fill"]');
-    fillBtn?.addEventListener('click', () => {
+    fillBtn?.addEventListener('click', async () => {
       if (!targetEl) return;
-      setNativeValue(targetEl, step.example);
+      if (step.fill) await step.fill(targetEl);
+      else setNativeValue(targetEl, step.example);
       if (nextBtn) { nextBtn.disabled = step.validate ? !step.validate(targetEl) : false; nextBtn.focus({ preventScroll: true }); }
     });
 
@@ -175,11 +200,11 @@
     if (!active || !targetEl || !isVisible(targetEl)) return;
     const cs = getComputedStyle(overlay), vw = innerWidth, vh = visualViewport ? visualViewport.height : innerHeight;
     const sT = parseFloat(cs.paddingTop) || 0, sR = parseFloat(cs.paddingRight) || 0, sB = parseFloat(cs.paddingBottom) || 0, sL = parseFloat(cs.paddingLeft) || 0;
-    const r = targetEl.getBoundingClientRect(), pad = 6;
+    const r = targetEl.getBoundingClientRect(), pad = 3;
     const sX = r.left - pad, sY = r.top - pad, sW = r.width + pad * 2, sH = r.height + pad * 2;
     Object.assign(spotlight.style, { left: `${sX}px`, top: `${sY}px`, width: `${sW}px`, height: `${sH}px` });
 
-    const tw = tooltip.offsetWidth, th = tooltip.offsetHeight, aSz = 28, gap = aSz + 10, m = 8;
+    const tw = tooltip.offsetWidth, th = tooltip.offsetHeight, aSz = 26, gap = aSz + 8, m = 8;
     const below = vh - sB - m - (sY + sH), above = sY - (sT + m), right = vw - sR - m - (sX + sW), left = sX - (sL + m);
     let dir = 'up', tx = clamp(sX + sW / 2 - tw / 2, sL + m, vw - sR - tw - m), ty = sY + sH + gap;
 
@@ -217,8 +242,8 @@
   function attachTargetListeners(el, on) {
     if (!el) return;
     const fn = on ? 'addEventListener' : 'removeEventListener';
-    el[fn]('input', onInputChange);
-    el[fn]('change', onInputChange);
+    el[fn]('input', onInputChange, true);
+    el[fn]('change', onInputChange, true);
   }
 
   async function goStep(index, dir = 1) {
@@ -234,7 +259,7 @@
       if ((s.mobileOnly && !mob) || (s.desktopOnly && mob) || !matchesPage(s.page)) { i += dir; continue; }
       if (s.before) await s.before();
       if (!active || tok !== runToken) return;
-      const el = await waitForEl(s.selector, 2200);
+      const el = await waitForEl(s.selector, 2400);
       if (!active || tok !== runToken) return;
       if (!el) { if (s.mobileOnly) closeMenu(); i += dir; continue; }
 
@@ -243,12 +268,15 @@
       confirmMode = false;
       store.set(STEP_KEY, String(i));
       buildUI();
-      overlay.classList.add('is-active');
+      clearTimeout(stepTimer);
+      overlay.classList.add('is-active', 'is-stepping');
       el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
       attachTargetListeners(el, true);
       renderTooltip(s);
       position();
-      setTimeout(() => { if (active && tok === runToken) position(); }, 350);
+      stepTimer = setTimeout(() => {
+        if (active && tok === runToken) { position(); overlay?.classList.remove('is-stepping'); }
+      }, 500);
       return;
     }
     if (i >= TOUR_STEPS.length) endTour(true);
@@ -272,7 +300,9 @@
       if (step?.type === 'click') {
         store.set(STEP_KEY, String(rawIdx + 1));
         store.set(NAV_KEY, '1');
-        setTimeout(() => { if (active) { store.del(NAV_KEY); moveStep(1); } }, 60);
+        setTimeout(() => { if (active) { store.del(NAV_KEY); moveStep(1); } }, REDIRECT_DELAY_MS);
+      } else if (step?.type === 'input') {
+        setTimeout(onInputChange, 50);
       }
       return;
     }
@@ -294,6 +324,7 @@
   function endTour(markDone) {
     runToken++;
     active = false;
+    clearTimeout(stepTimer);
     cancelAnimationFrame(rafId);
     attachTargetListeners(targetEl, false);
     if (markDone) { store.set(DONE_KEY, '1'); store.del(STEP_KEY); store.del(NAV_KEY); }
@@ -312,7 +343,7 @@
     active = true;
     confirmMode = false;
     bindGlobal(true);
-    await waitForEl('#tour-overview-stats', 4000);
+    await waitForEl('#tour-central-schemes', 4000);
     if (active) goStep(startIndex, 1);
   }
 
@@ -341,7 +372,7 @@
     }, true);
 
     if (!store.ok() || store.get(DONE_KEY)) return;
-    const ready = await waitForEl('#tour-overview-stats', 6000);
+    const ready = await waitForEl('#tour-central-schemes', 6000);
     if (!ready) return;
 
     const saved = parseInt(store.get(STEP_KEY), 10);

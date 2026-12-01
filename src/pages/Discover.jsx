@@ -70,7 +70,7 @@ export function Discover({ go, profile, compare, toggleCompare, query, setQuery 
 
       <div className="panel" style={{ padding: 16, marginBottom: 18 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", gap: 12 }}>
-          <Sel k="state" label="State"><option value="">All states</option>{STATES.map(s => <option key={s}>{s}</option>)}</Sel>
+          <Sel id="tour-filter-state" k="state" label="State"><option value="">All states</option>{STATES.map(s => <option key={s}>{s}</option>)}</Sel>
           <Sel id="tour-filter-level" k="level" label="Central / State"><option value="">Both</option><option>Central</option><option>State</option></Sel>
           <Sel k="applicant" label="Beneficiary"><option value="">Any</option>{APPLICANTS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}</Sel>
           <Sel k="sector" label="Support Category"><option value="">All 34 Categories</option>{SECTORS.map(s => <option key={s.id} value={s.id}>{s.num ? `${s.num}. ` : ""}{s.label}</option>)}</Sel>

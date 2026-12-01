@@ -27,7 +27,7 @@ export function PublicMoney({ openMethod }) {
       </p>
 
       <div id="tour-public-money" className="grid-public-money">
-        <div className="panel" style={{ padding: 20 }}>
+        <div id="tour-public-money-top" className="panel" style={{ padding: 20 }}>
           <div className="tt" style={{ marginBottom: 4 }}>BE by scheme, FY 2025-26 (₹ crore)</div>
           <div style={{ height: Math.max(300, Math.min(withAlloc.length * 30, 480)), marginTop: 10 }}>
             <ResponsiveContainer>

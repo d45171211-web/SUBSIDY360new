@@ -5,6 +5,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
  * Styled in Soft White, Sage Green, and Deep Olive.
  */
 export function SearchableDropdown({
+  id,
   value,
   onChange,
   options = [],
@@ -151,6 +152,8 @@ export function SearchableDropdown({
   return (
     <div
       ref={containerRef}
+      id={id}
+      data-selected={value || ""}
       className={`sdrop-container ${disabled ? "sdrop-disabled" : ""}`}
       style={{ position: "relative", width: "100%", maxWidth: 460, ...style }}
     >

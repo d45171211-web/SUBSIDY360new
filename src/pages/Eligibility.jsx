@@ -287,6 +287,7 @@ export function Eligibility({ go, profile, setProfile }) {
         Select your state or union territory. Subsidy360 indexes both Central Government schemes applicable nationwide and state-specific programmes.
       </div>
       <SearchableDropdown
+        id="tour-elig-state-dropdown"
         value={p.state}
         options={ALL_STATES}
         placeholder="Select or search State / UT..."
@@ -394,6 +395,7 @@ export function Eligibility({ go, profile, setProfile }) {
           {AREA_TYPES.map(area => (
             <div
               key={area.id}
+              id={area.id === "rural" ? "tour-elig-area-rural" : undefined}
               onClick={() => setP(prev => ({ ...prev, areaType: area.id }))}
               style={{
                 padding: "12px 14px",
@@ -439,6 +441,7 @@ export function Eligibility({ go, profile, setProfile }) {
             return (
               <div
                 key={app.id}
+                id={app.id === "farmer" ? "tour-elig-profile-farmer" : undefined}
                 className={`profile-card ${isSelected ? "selected" : ""}`}
                 onClick={() => toggleApplicant(app.id)}
                 role="checkbox"
