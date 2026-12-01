@@ -14,9 +14,12 @@ export function CatalogueGate({ children }) {
       </h2>
       <div className="progress" style={{ maxWidth: 320 }}><i style={{ width: status === "error" ? "100%" : "62%" }} /></div>
       {status === "error" && (
-        <p style={{ color: "var(--muted)", fontSize: 13.5, marginTop: 14 }}>
-          {problems[0]?.message} — check that /public/data/manifest.json exists and lists valid packs, then reload.
-        </p>
+        <div style={{ marginTop: 14 }}>
+          <p style={{ color: "var(--muted)", fontSize: 13.5, marginBottom: 12 }}>
+            {problems[0]?.message} — check that /public/data/manifest.json exists and lists valid packs, then reload.
+          </p>
+          <button type="button" className="btn pri" onClick={() => window.location.reload()}>Retry loading</button>
+        </div>
       )}
     </div>
   );

@@ -294,7 +294,7 @@ export function RealCostCalculator({ scheme, profile }) {
     { label: "₹1 Lakh", val: 100000 },
     { label: "₹2.5 Lakh", val: 250000 },
     { label: "₹5 Lakh", val: 500000 },
-    { label: "₹10 Lakh", val: 100000 },
+    { label: "₹10 Lakh", val: 1000000 },
     { label: "₹25 Lakh", val: 2500000 },
     { label: "₹50 Lakh", val: 5000000 },
   ];
@@ -470,11 +470,14 @@ export function RealCostCalculator({ scheme, profile }) {
               className="txt"
               value={initialCost || ""}
               onChange={(e) => setInitialCost(e.target.value === "" ? "" : Number(e.target.value))}
-              placeholder="e.g. 100000"
+              placeholder="Enter project cost (e.g. 100000)"
               style={{ paddingLeft: 26, fontSize: 14, fontWeight: 600, fontFamily: "var(--mono)" }}
               min="0"
             />
           </div>
+          {(initialCost === "" || Number(initialCost) < 0) && (
+            <div className="s360-inline-err" role="alert">Enter a positive project cost to compute out-of-pocket expenses.</div>
+          )}
 
           {/* Quick preset costs */}
           <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 8 }}>

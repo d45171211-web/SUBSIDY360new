@@ -98,7 +98,7 @@ const ATTRIBUTE_GROUPS = [
   { id: "process", label: "Process & Documents", count: 5, icon: "📑" },
 ];
 
-export function Compare({ compare = [], toggleCompare, setCompare, go }) {
+export function Compare({ compare = [], toggleCompare, setCompare, go, notify }) {
   const { schemes: SCHEMES } = useCatalogue();
 
   // Active filters and settings
@@ -196,6 +196,7 @@ export function Compare({ compare = [], toggleCompare, setCompare, go }) {
     next[idx1] = next[idx2];
     next[idx2] = tmp;
     setCompare(next);
+    notify?.("Swapped Slot 1 & Slot 2.", "ok");
   };
 
   const clearAll = () => {
@@ -204,6 +205,7 @@ export function Compare({ compare = [], toggleCompare, setCompare, go }) {
     } else if (toggleCompare) {
       compare.forEach(id => toggleCompare(id));
     }
+    notify?.("Comparison slots cleared.", "ok");
   };
 
   const applyPreset = (preset) => {
@@ -327,25 +329,11 @@ export function Compare({ compare = [], toggleCompare, setCompare, go }) {
       {/* Toast Notification when applying preset */}
       {presetNotification && (
         <div
-          className="fadein"
-          style={{
-            position: "fixed",
-            top: 72,
-            right: 24,
-            zIndex: 999,
-            background: "var(--em)",
-            color: "#FAF9F5",
-            padding: "10px 18px",
-            borderRadius: 6,
-            fontSize: 13,
-            fontWeight: 600,
-            boxShadow: "0 8px 24px rgba(31, 59, 46, 0.25)",
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-          }}
+          className="s360-toast ok fadein"
+          role="status"
+          aria-live="polite"
         >
-          <span>✓</span>
+          <span aria-hidden="true">✓</span>
           <span>{presetNotification}</span>
         </div>
       )}
@@ -569,7 +557,7 @@ export function Compare({ compare = [], toggleCompare, setCompare, go }) {
             className="sel"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            style={{ width: "auto", minWidth: 170, fontSize: 11.5, padding: "4px 8px", height: 30 }}
+            style={{ width: "auto", minWidth: 0, maxWidth: "100%", fontSize: 11.5, padding: "4px 8px", height: 34 }}
             aria-label="Filter by all categories"
           >
             <option value="">More Categories ({SECTORS.length})…</option>

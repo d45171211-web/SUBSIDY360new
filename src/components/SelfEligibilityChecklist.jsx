@@ -54,10 +54,10 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
   const rawRestrictions = scheme.restrictions && scheme.restrictions.length
     ? scheme.restrictions
     : [
-        `Applicant is a resident/operating in ${scheme.states === "all" ? "India" : (Array.isArray(scheme.states) ? scheme.states.join(", ") : "the eligible state/UT")}`,
-        "Applicant meets general age criteria (typically 18+ years) and basic registration requirements",
-        "No previous disqualification, wilful default, or barred status on government assistance",
-      ];
+      `Applicant is a resident/operating in ${scheme.states === "all" ? "India" : (Array.isArray(scheme.states) ? scheme.states.join(", ") : "the eligible state/UT")}`,
+      "Applicant meets general age criteria (typically 18+ years) and basic registration requirements",
+      "No previous disqualification, wilful default, or barred status on government assistance",
+    ];
 
   // Track checked state of each condition (default all true so users see their clear path)
   const [checkedState, setCheckedState] = useState(() => rawRestrictions.map(() => true));
@@ -255,10 +255,19 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
               <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--paper)", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
                 <span>💡</span> Similar Alternatives With Easier / Different Criteria:
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 8 }}>
                 {alternatives.map(alt => (
                   <div
                     key={alt.id}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        if (onSelectScheme) onSelectScheme(alt.id);
+                        else if (onOpenIntel) onOpenIntel(alt.id);
+                      }
+                    }}
                     onClick={() => {
                       if (onSelectScheme) onSelectScheme(alt.id);
                       else if (onOpenIntel) onOpenIntel(alt.id);

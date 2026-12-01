@@ -1326,7 +1326,7 @@ export function Eligibility({ go, profile, setProfile }) {
                 </div>
               </div>
 
-              <div style={{ flex: 1, minWidth: 220 }}>
+              <div style={{ flex: 1, minWidth: "min(100%, 220px)" }}>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
                   <span className="badge b-official">{currentScheme.level} Government</span>
                   {currentScheme.states === "all" ? (
@@ -1450,7 +1450,7 @@ export function Eligibility({ go, profile, setProfile }) {
               </div>
 
               {/* Application Process & Portal Links */}
-              <div style={{ borderTop: "1px solid var(--line)", paddingTop: 12, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, fontSize: 12 }}>
+              <div style={{ borderTop: "1px solid var(--line)", paddingTop: 12, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12, fontSize: 12 }}>
                 <div>
                   <span className="tt" style={{ display: "block", marginBottom: 2 }}>OFFICIAL SOURCE & APPLICATION:</span>
                   {currentScheme.sourceUrl ? (
@@ -1504,6 +1504,19 @@ export function Eligibility({ go, profile, setProfile }) {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+              {displayedMatches.length === 0 && (
+                <div className="panel" style={{ padding: 20, textAlign: "center" }} role="status">
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: "var(--paper)", marginBottom: 6 }}>No schemes matched in this tab.</div>
+                  <div style={{ fontSize: 12.5, color: "var(--muted)", marginBottom: 12 }}>Clear your search or switch to All Evaluated Schemes.</div>
+                  <button
+                    type="button"
+                    className="btn sec"
+                    onClick={() => { setResultSearchQuery(""); setResultFilterTab("all"); }}
+                  >
+                    Show all evaluated schemes
+                  </button>
+                </div>
+              )}
               {displayedMatches.slice(0, 45).map(({ s, m }) => {
                 const isSelected = s.id === currentScheme.id;
                 const scoreColor = m.matchCategory === "likely" ? "#1B5E20" : m.matchCategory === "possible" ? "#C98D3C" : "#78909C";

@@ -94,8 +94,19 @@ export function Discover({ go, profile, compare, toggleCompare, query, setQuery 
       </div>
 
       {view.length === 0 && (
-        <div className="panel" style={{ padding: 34, textAlign: "center", color: "var(--muted)" }}>
-          No schemes match these filters. Remove a filter or clear the search to widen results.
+        <div className="panel" style={{ padding: 34, textAlign: "center", color: "var(--muted)" }} role="status">
+          <div style={{ fontWeight: 600, color: "var(--paper)", marginBottom: 8 }}>No schemes match these filters.</div>
+          <div style={{ fontSize: 13, marginBottom: 16 }}>Remove a filter or clear the search to widen results.</div>
+          <button
+            type="button"
+            className="btn sec"
+            onClick={() => {
+              setQuery("");
+              setF({ state: "", level: "", applicant: "", sector: "", loan: "", benefitType: "", status: "", invest: "", ministry: "" });
+            }}
+          >
+            Reset all filters & search
+          </button>
         </div>
       )}
       <div id="tour-discover-grid" className="grid-cards">

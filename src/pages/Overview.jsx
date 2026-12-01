@@ -5,10 +5,19 @@ import { CatalogueStatus } from "../components/CatalogueStatus.jsx";
 import { StatCard } from "../components/StatCard.jsx";
 import { SchemeCard } from "../components/SchemeCard.jsx";
 
-export function Overview({ go, setQuery }) {
+export function Overview({ go, setQuery, compare = [], toggleCompare }) {
   const { schemes: SCHEMES, stats } = useCatalogue();
   const [q, setQ] = useState("");
-  const submit = () => { if (q.trim()) { setQuery(q.trim()); go("discover"); } };
+  const [searchErr, setSearchErr] = useState("");
+  const submit = () => {
+    if (!q.trim()) {
+      setSearchErr("Please enter a scheme name, keyword, or sector to search.");
+      return;
+    }
+    setSearchErr("");
+    setQuery(q.trim());
+    go("discover");
+  };
   const central = stats.central;
   const alloc = stats.allocationCr;
   const featuredIds = [
@@ -44,12 +53,13 @@ export function Overview({ go, setQuery }) {
             <input
               id="tour-hero-search"
               placeholder="Search schemes, departments, sectors or benefits…"
-              value={q} onChange={e => setQ(e.target.value)}
+              value={q} onChange={e => { setQ(e.target.value); if (searchErr) setSearchErr(""); }}
               onKeyDown={e => e.key === "Enter" && submit()}
               aria-label="Search schemes"
             />
             <button id="tour-hero-search-btn" className="btn pri" onClick={submit}>Search</button>
           </div>
+          {searchErr && <div className="s360-inline-err" role="alert">{searchErr}</div>}
           <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 12 }}>
             {["Solar subsidy for my house", "MSME machinery subsidy in Gujarat", "Farmer schemes", "Startup funding", "Food processing subsidy"].map(x => (
               <button key={x} className="chip" onClick={() => { setQuery(x); go("discover"); }}>{x}</button>
@@ -117,7 +127,14 @@ export function Overview({ go, setQuery }) {
         </div>
         <div className="grid-cards">
           {cards.map(({ item, tourId }) => (
-            <SchemeCard key={item.id} id={tourId} s={item} onOpen={(id) => go("intel", id)} onCompare={() => go("compare")} />
+            <SchemeCard
+              key={item.id}
+              id={tourId}
+              s={item}
+              onOpen={(id) => go("intel", id)}
+              onCompare={(id) => toggleCompare ? toggleCompare(id) : go("compare")}
+              inCompare={compare.includes(item.id)}
+            />
           ))}
         </div>
       </section>
