@@ -18,20 +18,20 @@ export function Combine({ compare }) {
         <div className="combine-grid">
           <div>
             <label className="tt" style={{ display: "block", marginBottom: 6 }}>Scheme A</label>
-            <select className="sel" value={a} onChange={e => setA(e.target.value)}>
+            <select id="tour-combine-a" className="sel" value={a} onChange={e => setA(e.target.value)}>
               <option value="">Select scheme…</option>{SCHEMES.map(s => <option key={s.id} value={s.id}>{s.short}</option>)}
             </select>
           </div>
           <div className="combine-plus mono" style={{ color: "var(--gold)", fontSize: 22, paddingBottom: 8 }}>+</div>
           <div>
             <label className="tt" style={{ display: "block", marginBottom: 6 }}>Scheme B</label>
-            <select className="sel" value={b} onChange={e => setB(e.target.value)}>
+            <select id="tour-combine-b" className="sel" value={b} onChange={e => setB(e.target.value)}>
               <option value="">Select scheme…</option>{SCHEMES.filter(s => s.id !== a).map(s => <option key={s.id} value={s.id}>{s.short}</option>)}
             </select>
           </div>
         </div>
         {res && (
-          <div className="fadein" style={{ marginTop: 22, border: `1px solid ${tone}`, borderRadius: 5, padding: 18, background: "rgba(6,13,26,.5)" }}>
+          <div id="tour-combine-result" className="fadein" style={{ marginTop: 22, border: `1px solid ${tone}`, borderRadius: 5, padding: 18, background: "rgba(6,13,26,.5)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" }}>
               <span className="mono" style={{ fontSize: 26, color: tone, fontWeight: 600 }}>{sym}</span>
               <span style={{ fontFamily: "var(--serif)", fontWeight: 700, fontSize: 19, color: "var(--paper)" }}>{res.label}</span>

@@ -1,4 +1,59 @@
-/* Subsidy360 Guided Spotlight Tour — mobile-first (360px base) */
+/* Subsidy360 Interactive Game-Style Tour — Mobile-First (360px base) */
+
+/* Header Guide button: visible on every view and screen size, >= 44x44px */
+.s360-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1.5px solid #1B7F3B;
+  background: #1B7F3B;
+  color: #ffffff;
+  font-family: var(--sans, system-ui, -apple-system, sans-serif);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.s360-guide-btn:hover {
+  background: #15662f;
+  border-color: #15662f;
+}
+
+.s360-guide-btn:focus-visible,
+.s360-btn:focus-visible,
+.s360-restart-link:focus-visible {
+  outline: 3px solid #1B7F3B;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1140px) {
+  .strip-in {
+    gap: 8px;
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+
+  .burger {
+    margin-left: 0;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 1141px) {
+  .s360-guide-btn {
+    margin-left: 10px;
+  }
+}
+
+/* Full-screen overlay respecting safe-area insets and dynamic viewport height */
 .s360-overlay {
   position: fixed;
   inset: 0;
@@ -15,7 +70,7 @@
   display: block;
 }
 
-/* Spotlight cutout using box-shadow spread */
+/* Spotlight cutout via box-shadow spread */
 .s360-spotlight {
   position: fixed;
   border-radius: 10px;
@@ -23,7 +78,7 @@
   box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.76), 0 0 0 3px #1B7F3B;
 }
 
-/* Tooltip: full width minus 16px margins on phones */
+/* Tooltip dialog: full width minus 16px margins on phones */
 .s360-tooltip {
   position: fixed;
   z-index: 10000;
@@ -40,47 +95,103 @@
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
   line-height: 1.5;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+.s360-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .s360-counter {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #1B7F3B;
-  margin-bottom: 6px;
+}
+
+.s360-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.s360-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: #1B7F3B;
+  transition: width 0.2s ease;
+}
+
+.s360-title {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #111827;
 }
 
 .s360-text {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   font-size: 16px;
+  color: #1f2937;
+}
+
+.s360-example-row {
+  margin-bottom: 12px;
 }
 
 .s360-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-/* 44x44px minimum tap targets */
+.s360-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* All interactive buttons >= 44x44px */
 .s360-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  padding: 10px 16px;
+  padding: 10px 14px;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
 }
 
-.s360-skip {
+.s360-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.s360-skip,
+.s360-back {
   background: transparent;
   color: #374151;
   border-color: #d1d5db;
+}
+
+.s360-fill {
+  width: 100%;
+  background: #ecfdf3;
+  color: #1B7F3B;
+  border-color: #1B7F3B;
 }
 
 .s360-next {
@@ -88,13 +199,7 @@
   color: #ffffff;
 }
 
-.s360-btn:focus-visible,
-.s360-restart-link:focus-visible {
-  outline: 3px solid #1B7F3B;
-  outline-offset: 2px;
-}
-
-/* Inline SVG brand-green arrow */
+/* Inline SVG green directional arrow */
 .s360-arrow {
   position: fixed;
   z-index: 10001;
@@ -125,7 +230,26 @@
   50% { transform: translateY(6px); }
 }
 
-/* "Show guide again" link */
+/* Resume prompt banner on return visits */
+.s360-resume-banner {
+  position: fixed;
+  left: max(8px, env(safe-area-inset-left, 0px));
+  right: max(8px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  z-index: 10002;
+  padding: 16px;
+  border-radius: 12px;
+  border-top: 4px solid #1B7F3B;
+  background: #ffffff;
+  color: #111827;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .s360-restart-link {
   display: inline-flex;
   align-items: center;
@@ -140,19 +264,25 @@
   cursor: pointer;
 }
 
-/* Tablet enhancement */
+/* Tablet (768px+) */
 @media (min-width: 768px) {
   .s360-tooltip {
-    width: 320px;
-    max-width: 320px;
+    width: 340px;
+    max-width: 340px;
     padding: 18px;
+  }
+
+  .s360-resume-banner {
+    left: auto;
+    right: max(20px, env(safe-area-inset-right, 0px));
+    width: 360px;
   }
 }
 
-/* Desktop enhancement */
+/* Desktop (1024px+) */
 @media (min-width: 1024px) {
   .s360-tooltip {
-    max-width: 320px;
+    max-width: 340px;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.34);
   }
 }
@@ -160,5 +290,9 @@
 @media (prefers-reduced-motion: reduce) {
   .s360-arrow svg {
     animation: none;
+  }
+
+  .s360-progress-bar {
+    transition: none;
   }
 }

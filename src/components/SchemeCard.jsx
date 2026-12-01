@@ -120,6 +120,7 @@ export function SchemeCard({ id, s, profile, onOpen, onCompare, inCompare }) {
           View details →
         </button>
         <button
+          data-tour="compare-btn"
           className={inCompare ? "btn pri" : "btn ghost"}
           style={{
             padding: inCompare ? "6px 12px" : "6px 8px",

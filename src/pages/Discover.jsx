@@ -48,10 +48,10 @@ export function Discover({ go, profile, compare, toggleCompare, query, setQuery 
   useEffect(() => setPage(1), [f, sort, query]);
   const pages = Math.max(1, Math.ceil(rows.length / PER));
   const view = rows.slice((page - 1) * PER, page * PER);
-  const Sel = ({ k, label, children }) => (
+  const Sel = ({ id, k, label, children }) => (
     <div style={{ minWidth: 0 }}>
       <label className="tt" style={{ display: "block", marginBottom: 5 }}>{label}</label>
-      <select className="sel" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })}>{children}</select>
+      <select id={id} className="sel" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })}>{children}</select>
     </div>
   );
 
@@ -71,7 +71,7 @@ export function Discover({ go, profile, compare, toggleCompare, query, setQuery 
       <div className="panel" style={{ padding: 16, marginBottom: 18 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", gap: 12 }}>
           <Sel k="state" label="State"><option value="">All states</option>{STATES.map(s => <option key={s}>{s}</option>)}</Sel>
-          <Sel k="level" label="Central / State"><option value="">Both</option><option>Central</option><option>State</option></Sel>
+          <Sel id="tour-filter-level" k="level" label="Central / State"><option value="">Both</option><option>Central</option><option>State</option></Sel>
           <Sel k="applicant" label="Beneficiary"><option value="">Any</option>{APPLICANTS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}</Sel>
           <Sel k="sector" label="Support Category"><option value="">All 34 Categories</option>{SECTORS.map(s => <option key={s.id} value={s.id}>{s.num ? `${s.num}. ` : ""}{s.label}</option>)}</Sel>
           <Sel k="ministry" label="Department"><option value="">All departments</option>{ministryOptions.map(m => <option key={m.value} value={m.value}>{m.label} ({m.n})</option>)}</Sel>
@@ -84,7 +84,7 @@ export function Discover({ go, profile, compare, toggleCompare, query, setQuery 
           <span className="tt">{rows.length} scheme{rows.length !== 1 ? "s" : ""} match{query ? ` · query: “${query}”` : ""}</span>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span className="tt">Sort</span>
-            <select className="sel" style={{ width: "auto", padding: "7px 10px", fontSize: 12.5 }} value={sort} onChange={e => setSort(e.target.value)}>
+            <select id="tour-discover-sort" className="sel" style={{ width: "auto", padding: "7px 10px", fontSize: 12.5 }} value={sort} onChange={e => setSort(e.target.value)}>
               <option value="best">Best match</option><option value="benefit">Highest benefit</option>
               <option value="verified">Recently verified</option><option value="popular">Popular</option>
               <option value="alloc">Government allocation</option>
@@ -98,7 +98,7 @@ export function Discover({ go, profile, compare, toggleCompare, query, setQuery 
           No schemes match these filters. Remove a filter or clear the search to widen results.
         </div>
       )}
-      <div className="grid-cards">
+      <div id="tour-discover-grid" className="grid-cards">
         {view.map(({ s, why }) => (
           <div key={s.id}>
             <SchemeCard s={s} profile={profile} onOpen={(id) => go("intel", id)} onCompare={toggleCompare} inCompare={compare.includes(s.id)} />

@@ -21,7 +21,7 @@ export function About({ openMethod }) {
           </div>
         ))}
       </div>
-      <button className="btn sec" style={{ marginTop: 20 }} onClick={openMethod}>Open data methodology drawer →</button>
+      <button id="tour-open-methodology" className="btn sec" style={{ marginTop: 20 }} onClick={openMethod}>Open data methodology drawer →</button>
     </div>
   );
 }

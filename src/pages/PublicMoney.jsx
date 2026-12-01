@@ -26,7 +26,7 @@ export function PublicMoney({ openMethod }) {
         BE = Budget Estimate · RE = Revised Estimate · Actual = actual expenditure. An allocation is never restated as sanctioned, released or utilised unless the source reports it.
       </p>
 
-      <div className="grid-public-money">
+      <div id="tour-public-money" className="grid-public-money">
         <div className="panel" style={{ padding: 20 }}>
           <div className="tt" style={{ marginBottom: 4 }}>BE by scheme, FY 2025-26 (₹ crore)</div>
           <div style={{ height: Math.max(300, Math.min(withAlloc.length * 30, 480)), marginTop: 10 }}>

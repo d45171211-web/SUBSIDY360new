@@ -438,6 +438,7 @@ export function Compare({ compare = [], toggleCompare, setCompare, go }) {
             return (
               <div
                 key={preset.id}
+                data-tour={`compare-preset-${preset.id}`}
                 onClick={() => applyPreset(preset)}
                 role="button"
                 tabIndex={0}
@@ -537,6 +538,7 @@ export function Compare({ compare = [], toggleCompare, setCompare, go }) {
               <button
                 key={lvl.id}
                 type="button"
+                data-tour={`compare-level-${lvl.id || "all"}`}
                 className={`chip ${levelFilter === lvl.id ? "on" : ""}`}
                 onClick={() => setLevelFilter(lvl.id)}
                 style={{ fontSize: 11.5, padding: "3px 9px" }}
@@ -1031,6 +1033,7 @@ export function Compare({ compare = [], toggleCompare, setCompare, go }) {
                 }}
               >
                 <input
+                  id="tour-compare-diff"
                   type="checkbox"
                   checked={highlightDiff}
                   onChange={(e) => setHighlightDiff(e.target.checked)}
@@ -1048,7 +1051,7 @@ export function Compare({ compare = [], toggleCompare, setCompare, go }) {
           </div>
 
           {/* Comparison Table */}
-          <div className="cmp-wrap panel" style={{ padding: 0, marginBottom: 20 }}>
+          <div id="tour-compare-table" className="cmp-wrap panel" style={{ padding: 0, marginBottom: 20 }}>
             <table className="cmp">
               <thead>
                 <tr>

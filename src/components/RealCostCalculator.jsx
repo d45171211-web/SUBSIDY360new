@@ -465,6 +465,7 @@ export function RealCostCalculator({ scheme, profile }) {
           <div style={{ position: "relative" }}>
             <span style={{ position: "absolute", left: 10, top: 9, color: "var(--muted)", fontWeight: 600, fontSize: 14 }}>₹</span>
             <input
+              id="tour-calc-cost-input"
               type="number"
               className="txt"
               value={initialCost || ""}

@@ -308,6 +308,7 @@ export function Eligibility({ go, profile, setProfile }) {
           {POPULAR_STATES.map(s => (
             <button
               key={s}
+              id={s === "Gujarat" ? "tour-elig-state-sample" : undefined}
               type="button"
               className={`chip ${p.state === s ? "on" : ""}`}
               onClick={() => {
@@ -1256,6 +1257,7 @@ export function Eligibility({ go, profile, setProfile }) {
         {/* Match Category Tabs (Likely, Possible, Unlikely, All) */}
         <div className="match-tabs">
           <button
+            id="tour-elig-tab-likely"
             type="button"
             className={`match-tab-btn likely ${resultFilterTab === "likely" ? "active" : ""}`}
             onClick={() => setResultFilterTab("likely")}
@@ -1434,11 +1436,11 @@ export function Eligibility({ go, profile, setProfile }) {
                   {(currentScheme.docs && currentScheme.docs.length > 0
                     ? currentScheme.docs
                     : [
-                        "Aadhaar Card / Photo ID",
-                        `Proof of Residence / Domicile in ${currentScheme.states === "all" ? "India" : (Array.isArray(currentScheme.states) ? currentScheme.states.join(", ") : "State")}`,
-                        "Active Bank Passbook / Mandate (Aadhaar Linked)",
-                        "Project / Quotation estimate or Scheme Specific Form",
-                      ]
+                      "Aadhaar Card / Photo ID",
+                      `Proof of Residence / Domicile in ${currentScheme.states === "all" ? "India" : (Array.isArray(currentScheme.states) ? currentScheme.states.join(", ") : "State")}`,
+                      "Active Bank Passbook / Mandate (Aadhaar Linked)",
+                      "Project / Quotation estimate or Scheme Specific Form",
+                    ]
                   ).map((doc, idx) => (
                     <span key={idx} className="badge b-central" style={{ fontSize: 11, padding: "3px 8px" }}>
                       📄 {doc}
@@ -1637,6 +1639,7 @@ export function Eligibility({ go, profile, setProfile }) {
           )}
 
           <button
+            id="tour-elig-continue"
             type="button"
             className="btn pri"
             disabled={!curStep.canContinue && !curStep.optional}

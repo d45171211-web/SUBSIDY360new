@@ -27,12 +27,50 @@ function Shell() {
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
   const [method, setMethod] = useState(false);
+  const [tourReset, setTourReset] = useState(0);
   useEffect(() => {
     document.documentElement.removeAttribute("data-theme");
     try {
       localStorage.removeItem("s360_theme");
     } catch {}
   }, []);
+
+  useEffect(() => {
+    window.__SUBSIDY360_TOUR_BRIDGE__ = {
+      snapshot: () => ({ tab, schemeId, profile, compare, query, menu, method }),
+      resetForTour: () => {
+        setTab("overview"); setSchemeId("pmegp"); setProfile(null);
+        setCompare([]); setQuery(""); setMenu(false); setMethod(false);
+        setTourReset(v => v + 1);
+        window.scrollTo({ top: 0 });
+      },
+      restoreAfterTour: (snap) => {
+        if (!snap) return;
+        setTab(snap.tab || "overview"); setSchemeId(snap.schemeId || "pmegp");
+        setProfile(snap.profile ?? null); setCompare(snap.compare || []);
+        setQuery(snap.query || ""); setMenu(false); setMethod(false);
+        setTourReset(v => v + 1);
+      },
+      setMenuOpen: (open) => setMenu(Boolean(open)),
+      goTab: (t) => { setTab(t); setMenu(false); },
+      openEligibilityWizard: () => {
+        setProfile(null); setTab("eligibility"); setMenu(false); setTourReset(v => v + 1);
+      },
+      loadSampleEligibility: () => {
+        setProfile({
+          state: "Gujarat", district: "", areaType: "rural",
+          applicants: ["farmer", "household"], applicant: "farmer", applicantOther: "",
+          sectors: ["solar-renewable-energy", "agriculture-farmers"], sector: "solar-renewable-energy",
+          income: "u3", turnover: "none", invest: 1, stage: "new", loan: false,
+          specifics: {}, demographics: { socialCategory: "", gender: "", ageGroup: "", isDisability: "" },
+        });
+        setTab("eligibility");
+        setTourReset(v => v + 1);
+        window.scrollTo({ top: 0 });
+      },
+    };
+    return () => { delete window.__SUBSIDY360_TOUR_BRIDGE__; };
+  }, [tab, schemeId, profile, compare, query, menu, method]);
 
   const go = (t, id) => { if (id) setSchemeId(id); setTab(t); setMenu(false); window.scrollTo({ top: 0 }); };
   const toggleCompare = (id) => setCompare(c => c.includes(id) ? c.filter(x => x !== id) : [...c, id]);
@@ -62,21 +100,25 @@ function Shell() {
             <b>SUBSIDY<em>360</em></b><span>Catalogue</span>
           </div>
           <nav className="nav-d" aria-label="Primary">
-            {NAV.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => go(k)}>{l}</button>)}
+            {NAV.map(([k, l]) => <button key={k} data-nav={k} className={tab === k ? "on" : ""} onClick={() => go(k)}>{l}</button>)}
           </nav>
+          <button type="button" id="tour-guide-btn" className="s360-guide-btn" aria-label="Open interactive guide">
+            <span aria-hidden="true">🧭</span>
+            <span className="s360-guide-label">Guide</span>
+          </button>
           <button className="burger" onClick={() => setMenu(m => !m)} aria-label="Toggle menu" aria-expanded={menu}>{menu ? "✕" : "☰"}</button>
         </div>
       </header>
       {menu && (
         <nav className="nav-m" aria-label="Mobile">
-          {NAV.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => go(k)}>{l}</button>)}
+          {NAV.map(([k, l]) => <button key={k} data-nav={k} className={tab === k ? "on" : ""} onClick={() => go(k)}>{l}</button>)}
         </nav>
       )}
       <div className="ticker" aria-hidden="true">
         <div className="ticker-in"><b>LIVE INDEX</b> ▪ {tickerTxt}<b>LIVE INDEX</b> ▪ {tickerTxt}</div>
       </div>
 
-      <main className="shell"><CatalogueGate>{view}</CatalogueGate></main>
+      <main key={tourReset} className="shell"><CatalogueGate>{view}</CatalogueGate></main>
 
       <footer className="foot">
         <div className="shell" style={{ padding: 0, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>

@@ -42,12 +42,13 @@ export function Overview({ go, setQuery }) {
           <div className="searchbar">
             <span className="mono" style={{ color: "var(--cy)", fontSize: 14 }}>⌕</span>
             <input
+              id="tour-hero-search"
               placeholder="Search schemes, departments, sectors or benefits…"
               value={q} onChange={e => setQ(e.target.value)}
               onKeyDown={e => e.key === "Enter" && submit()}
               aria-label="Search schemes"
             />
-            <button className="btn pri" onClick={submit}>Search</button>
+            <button id="tour-hero-search-btn" className="btn pri" onClick={submit}>Search</button>
           </div>
           <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 12 }}>
             {["Solar subsidy for my house", "MSME machinery subsidy in Gujarat", "Farmer schemes", "Startup funding", "Food processing subsidy"].map(x => (
@@ -62,7 +63,7 @@ export function Overview({ go, setQuery }) {
       </section>
 
       <section style={{ marginBottom: 44 }}>
-        <div className="grid-stats">
+        <div id="tour-overview-stats" className="grid-stats">
           <StatCard label="SCHEMES INDEXED" value={stats.total} sub="live catalogue" />
           <StatCard id="tour-central-schemes" label="CENTRAL SCHEMES" value={central} sub="ministry-run" />
           <StatCard id="tour-state-schemes" label="STATE SCHEMES" value={stats.state} sub="state portal packs" />

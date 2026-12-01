@@ -142,6 +142,7 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
           return (
             <div
               key={idx}
+              data-tour={idx === 0 ? "checklist-first" : undefined}
               onClick={() => toggleCheck(idx)}
               style={{
                 display: "flex",

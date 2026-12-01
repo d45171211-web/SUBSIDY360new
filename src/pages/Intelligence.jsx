@@ -15,7 +15,7 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
     <div className="fadein" style={{ padding: "34px 0" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
         <div className="eyebrow">Scheme Intelligence</div>
-        <select className="sel" style={{ width: "auto", padding: "7px 10px", fontSize: 12.5 }} value={s.id} onChange={e => setSchemeId(e.target.value)} aria-label="Switch scheme">
+        <select id="tour-intel-select" className="sel" style={{ width: "auto", padding: "7px 10px", fontSize: 12.5 }} value={s.id} onChange={e => setSchemeId(e.target.value)} aria-label="Switch scheme">
           {SCHEMES.slice(0, 200).map(x => <option key={x.id} value={x.id}>{x.short}</option>)}
         </select>
       </div>
