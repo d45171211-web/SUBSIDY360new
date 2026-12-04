@@ -153,8 +153,63 @@ img, svg, canvas, video {
   padding-right: max(20px, env(safe-area-inset-right));
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   height: 60px;
+}
+
+.s360-hdr-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line2);
+  background: var(--panel);
+  color: var(--paper);
+  font: 600 13px var(--sans);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color .15s ease, border-color .15s ease, opacity .15s ease;
+}
+
+.s360-hdr-back:hover:not(:disabled) {
+  background: var(--panel2);
+  border-color: var(--em);
+}
+
+.s360-hdr-back:focus-visible {
+  outline: 3px solid #1B7F3B;
+  outline-offset: 2px;
+}
+
+.s360-hdr-back:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+@media (max-width: 1260px) {
+  .strip-in {
+    gap: 8px;
+  }
+  .logo span {
+    display: none;
+  }
+  .nav-d button {
+    padding: 7px 7px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .s360-hdr-back {
+    padding: 0;
+  }
+  .s360-hdr-back-label {
+    display: none;
+  }
 }
 
 .logo {
@@ -1146,6 +1201,10 @@ table.cmp td.lbl {
 @media (max-width: 390px) {
   .logo span {
     display: none;
+  }
+
+  .logo b {
+    font-size: 16.5px;
   }
 }
 

@@ -29,6 +29,16 @@ function readInitialTab() {
   return TAB_LABELS[raw] ? raw : "notfound";
 }
 
+const SAMPLE_ELIG_PROFILE = {
+  state: "Gujarat", district: "", areaType: "rural",
+  applicants: ["farmer", "household"], applicant: "farmer", applicantOther: "",
+  sectors: ["solar-renewable-energy", "agriculture-farmers"], sector: "solar-renewable-energy",
+  income: "u3", turnover: "none", invest: 1, stage: "new", loan: false,
+  specifics: {}, demographics: { socialCategory: "", gender: "", ageGroup: "", isDisability: "" },
+};
+
+const cloneJson = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
+
 function Shell() {
   const { schemes: SCHEMES } = useCatalogue();
   const [tab, setTab] = useState(readInitialTab);
@@ -39,9 +49,12 @@ function Shell() {
   const [menu, setMenu] = useState(false);
   const [method, setMethod] = useState(false);
   const [tourReset, setTourReset] = useState(0);
+  const [eligTourCmd, setEligTourCmd] = useState(null);
   const [navHistory, setNavHistory] = useState([]);
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
+  const eligStateRef = useRef({ step: 0, p: null });
+  const eligSeqRef = useRef(0);
 
   const notify = useCallback((msg, kind = "ok") => {
     clearTimeout(toastTimerRef.current);
@@ -85,18 +98,21 @@ function Shell() {
   // Sync browser Back/Forward with view state.
   useEffect(() => {
     const onPop = (e) => {
-      if (e.state && e.state.tab) {
+        if (e.state && e.state.tab) {
         setTab(TAB_LABELS[e.state.tab] ? e.state.tab : "notfound");
         if (e.state.schemeId) setSchemeId(e.state.schemeId);
         setMenu(false);
+        setEligTourCmd(null);
         setNavHistory(h => h.slice(0, -1));
       } else {
+        setEligTourCmd(null);
         setTab(readInitialTab());
       }
     };
     window.addEventListener("popstate", onPop);
     const onHash = () => {
       const next = readInitialTab();
+      setEligTourCmd(null);
       setTab(next);
       setMenu(false);
     };
@@ -109,11 +125,41 @@ function Shell() {
 
   useEffect(() => {
     window.__SUBSIDY360_TOUR_BRIDGE__ = {
-      snapshot: () => ({ tab, schemeId, profile, compare, query, menu, method }),
+      snapshot: () => ({
+        tab,
+        schemeId,
+        profile: cloneJson(profile),
+        compare: [...compare],
+        query,
+        menu,
+        method,
+        eligStep: eligStateRef.current.step,
+        eligDraft: cloneJson(eligStateRef.current.p),
+      }),
+      restoreStepSnapshot: (snap) => {
+        if (!snap) return;
+        setTab(snap.tab || "overview");
+        setSchemeId(snap.schemeId || "pmegp");
+        setProfile(snap.profile ? cloneJson(snap.profile) : null);
+        setCompare(Array.isArray(snap.compare) ? [...snap.compare] : []);
+        setQuery(snap.query || "");
+        setMenu(false);
+        setMethod(Boolean(snap.method));
+        if (snap.eligStep !== undefined || snap.eligDraft !== undefined) {
+          eligSeqRef.current += 1;
+          setEligTourCmd({
+            seq: eligSeqRef.current,
+            step: snap.eligStep ?? 0,
+            draft: snap.eligDraft !== undefined ? cloneJson(snap.eligDraft) : undefined,
+          });
+        }
+      },
       resetForTour: () => {
         setTab("overview"); setSchemeId("pmegp"); setProfile(null);
         setCompare([]); setQuery(""); setMenu(false); setMethod(false);
         setNavHistory([]);
+        eligSeqRef.current += 1;
+        setEligTourCmd({ seq: eligSeqRef.current, step: 0, draft: null });
         setTourReset(v => v + 1);
         window.scrollTo({ top: 0 });
       },
@@ -122,24 +168,56 @@ function Shell() {
         setTab(snap.tab || "overview"); setSchemeId(snap.schemeId || "pmegp");
         setProfile(snap.profile ?? null); setCompare(snap.compare || []);
         setQuery(snap.query || ""); setMenu(false); setMethod(false);
+        setEligTourCmd(null);
         setTourReset(v => v + 1);
       },
       setMenuOpen: (open) => setMenu(Boolean(open)),
-      goTab: (t) => { setTab(t); setMenu(false); },
+      setMethodOpen: (open) => setMethod(Boolean(open)),
+      goTab: (t) => {
+        setTab(t);
+        setMenu(false);
+        setMethod(false);
+        window.scrollTo({ top: 0, behavior: "auto" });
+      },
+      getEligStep: () => eligStateRef.current.step,
+      setEligibilityStage: (stepNum, draftPatch) => {
+        setTab("eligibility");
+        setMenu(false);
+        setMethod(false);
+        if (stepNum >= 99) {
+          setProfile(prev => prev || cloneJson(SAMPLE_ELIG_PROFILE));
+          eligSeqRef.current += 1;
+          setEligTourCmd({
+            seq: eligSeqRef.current,
+            step: 99,
+            draft: draftPatch ? cloneJson(draftPatch) : cloneJson(SAMPLE_ELIG_PROFILE),
+          });
+        } else {
+          setProfile(null);
+          eligSeqRef.current += 1;
+          setEligTourCmd({
+            seq: eligSeqRef.current,
+            step: stepNum,
+            draftPatch: draftPatch ? cloneJson(draftPatch) : undefined,
+          });
+        }
+        window.scrollTo({ top: 0, behavior: "auto" });
+      },
       openEligibilityWizard: () => {
-        setProfile(null); setTab("eligibility"); setMenu(false); setTourReset(v => v + 1);
+        setProfile(null); setTab("eligibility"); setMenu(false); setMethod(false);
+        eligSeqRef.current += 1;
+        setEligTourCmd({ seq: eligSeqRef.current, step: 0, draft: null });
+        window.scrollTo({ top: 0, behavior: "auto" });
       },
       loadSampleEligibility: () => {
-        setProfile({
-          state: "Gujarat", district: "", areaType: "rural",
-          applicants: ["farmer", "household"], applicant: "farmer", applicantOther: "",
-          sectors: ["solar-renewable-energy", "agriculture-farmers"], sector: "solar-renewable-energy",
-          income: "u3", turnover: "none", invest: 1, stage: "new", loan: false,
-          specifics: {}, demographics: { socialCategory: "", gender: "", ageGroup: "", isDisability: "" },
-        });
+        const sample = cloneJson(SAMPLE_ELIG_PROFILE);
+        setProfile(sample);
         setTab("eligibility");
-        setTourReset(v => v + 1);
-        window.scrollTo({ top: 0 });
+        setMenu(false);
+        setMethod(false);
+        eligSeqRef.current += 1;
+        setEligTourCmd({ seq: eligSeqRef.current, step: 99, draft: sample });
+        window.scrollTo({ top: 0, behavior: "auto" });
       },
     };
     return () => { delete window.__SUBSIDY360_TOUR_BRIDGE__; };
@@ -155,25 +233,37 @@ function Shell() {
       } catch {}
     }
     if (id) setSchemeId(id);
+    setEligTourCmd(null);
     setTab(nextTab);
     setMenu(false);
     window.scrollTo({ top: 0 });
   }, [tab, schemeId]);
 
   const goBack = useCallback(() => {
+    setMenu(false);
+    setMethod(false);
+    setEligTourCmd(null);
     if (navHistory.length > 0) {
       const prev = navHistory[navHistory.length - 1];
+      const targetTab = TAB_LABELS[prev.tab] ? prev.tab : "overview";
+      const targetScheme = prev.schemeId || schemeId;
       setNavHistory(h => h.slice(0, -1));
       if (prev.schemeId) setSchemeId(prev.schemeId);
-      setTab(prev.tab || "overview");
-      setMenu(false);
+      setTab(targetTab);
+      try {
+        window.history.replaceState({ tab: targetTab, schemeId: targetScheme }, "", `#${targetTab}`);
+      } catch {}
+      window.scrollTo({ top: 0 });
+    } else if (tab !== "overview") {
+      setTab("overview");
+      try {
+        window.history.replaceState({ tab: "overview", schemeId }, "", "#overview");
+      } catch {}
       window.scrollTo({ top: 0 });
     } else if (window.history.length > 1) {
       window.history.back();
-    } else {
-      go("overview");
     }
-  }, [navHistory, go]);
+  }, [navHistory, tab, schemeId]);
 
   const toggleCompare = useCallback((id) => {
     const item = SCHEMES.find(s => s.id === id);
@@ -216,7 +306,7 @@ function Shell() {
     overview: <Overview go={go} setQuery={setQuery} compare={compare} toggleCompare={toggleCompare} />,
     story: <Story go={go} />,
     discover: <Discover go={go} profile={profile} compare={compare} toggleCompare={toggleCompare} query={query} setQuery={setQuery} />,
-    eligibility: <Eligibility go={go} profile={profile} setProfile={handleSetProfile} />,
+    eligibility: <Eligibility go={go} profile={profile} setProfile={handleSetProfile} tourCommand={eligTourCmd} onStateSync={(st) => { eligStateRef.current = st; }} />,
     compare: <Compare compare={compare} toggleCompare={toggleCompare} setCompare={setCompare} go={go} notify={notify} />,
     intel: <Intelligence schemeId={schemeId} setSchemeId={setSchemeId} go={go} profile={profile} />,
     combine: <Combine compare={compare} />,
@@ -227,6 +317,12 @@ function Shell() {
   }[tab] || notFoundView;
 
   const prevEntry = navHistory[navHistory.length - 1];
+  const canGoBack = navHistory.length > 0 || tab !== "overview";
+  const backLabel = prevEntry
+    ? `Back to ${TAB_LABELS[prevEntry.tab] || "Previous page"}`
+    : tab !== "overview"
+      ? "Back to Overview"
+      : "Back";
   const tickerTxt = SCHEMES.slice(0, 8).map(s => ` ${(s.short || "SCHEME").toUpperCase()} · ${(s.level || "CENTRAL/STATE").toUpperCase()} · MAX ${s.maxBenefitL != null ? fmtL(s.maxBenefitL).toUpperCase() : "SCALE-BASED"} · VERIFIED ${(s.verified || "ACTIVE").toUpperCase()}  ▪ `).join("");
 
   return (
@@ -244,6 +340,17 @@ function Shell() {
 
       <header className="strip">
         <div className="strip-in">
+          <button
+            type="button"
+            className="s360-hdr-back"
+            onClick={goBack}
+            disabled={!canGoBack}
+            aria-label={backLabel}
+            title={canGoBack ? backLabel : "Already on Overview"}
+          >
+            <span aria-hidden="true">←</span>
+            <span className="s360-hdr-back-label">Back</span>
+          </button>
           <a
             href="#overview"
             className="logo"
@@ -283,10 +390,10 @@ function Shell() {
       </div>
 
       <main key={tourReset} className="shell">
-        {prevEntry && tab !== "overview" && (
+        {tab !== "overview" && (
           <div className="s360-backbar">
             <button type="button" className="btn sec" style={{ minHeight: 44, padding: "8px 14px" }} onClick={goBack}>
-              ← Back to {TAB_LABELS[prevEntry.tab] || "Previous page"}
+              ← {prevEntry ? `Back to ${TAB_LABELS[prevEntry.tab] || "Previous page"}` : "Back to Overview"}
             </button>
           </div>
         )}

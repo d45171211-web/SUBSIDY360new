@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   APPLICANTS,
   SECTORS,
@@ -26,7 +26,30 @@ const POPULAR_STATES = [
   "Rajasthan", "Delhi", "Madhya Pradesh", "Bihar", "West Bengal", "Telangana"
 ];
 
-export function Eligibility({ go, profile, setProfile }) {
+const EMPTY_PROFILE = {
+  state: "",
+  district: "",
+  areaType: "any",
+  applicants: [],
+  applicant: "",
+  applicantOther: "",
+  sectors: [],
+  sector: "",
+  income: "",
+  turnover: "",
+  invest: null,
+  stage: "",
+  loan: null,
+  specifics: {},
+  demographics: {
+    socialCategory: "",
+    gender: "",
+    ageGroup: "",
+    isDisability: "",
+  },
+};
+
+export function Eligibility({ go, profile, setProfile, tourCommand, onStateSync }) {
   const { schemes: SCHEMES, states: refStates, facets } = useCatalogue();
   const catalogueStates = refStates.length ? refStates : facets.states.map(s => s.value);
 
@@ -43,37 +66,40 @@ export function Eligibility({ go, profile, setProfile }) {
 
   // Initial State: preserving all fields
   const [p, setP] = useState(() => {
+    if (tourCommand?.draft) return tourCommand.draft;
     if (profile) return profile;
-    return {
-      state: "",
-      district: "",
-      areaType: "any",
-      applicants: [],
-      applicant: "",
-      applicantOther: "",
-      sectors: [],
-      sector: "",
-      income: "",
-      turnover: "",
-      invest: null,
-      stage: "",
-      loan: null,
-      specifics: {},
-      demographics: {
-        socialCategory: "",
-        gender: "",
-        ageGroup: "",
-        isDisability: "",
-      },
-    };
+    return { ...EMPTY_PROFILE, specifics: {}, demographics: { ...EMPTY_PROFILE.demographics } };
   });
 
-  const [step, setStep] = useState(profile ? 99 : 0);
+  const [step, setStep] = useState(() => tourCommand?.step ?? (profile ? 99 : 0));
+  const lastCmdSeqRef = useRef(tourCommand?.seq || 0);
   const [selectedSchemeId, setSelectedSchemeId] = useState("");
   const [resultFilterTab, setResultFilterTab] = useState("likely"); // 'likely' | 'possible' | 'unlikely' | 'all'
   const [resultSearchQuery, setResultSearchQuery] = useState("");
   const [activeCategoryGroup, setActiveCategoryGroup] = useState("all");
   const [categorySearchQuery, setCategorySearchQuery] = useState("");
+
+  useEffect(() => {
+    onStateSync?.({ step, p });
+  }, [step, p, onStateSync]);
+
+  useEffect(() => {
+    if (!tourCommand || !tourCommand.seq || tourCommand.seq === lastCmdSeqRef.current) return;
+    lastCmdSeqRef.current = tourCommand.seq;
+    if (tourCommand.draft === null) {
+      setP({ ...EMPTY_PROFILE, specifics: {}, demographics: { ...EMPTY_PROFILE.demographics } });
+    } else if (tourCommand.draft !== undefined) {
+      setP(tourCommand.draft);
+    } else if (tourCommand.draftPatch) {
+      setP(prev => ({
+        ...prev,
+        ...tourCommand.draftPatch,
+      }));
+    }
+    if (tourCommand.step !== undefined) {
+      setStep(tourCommand.step);
+    }
+  }, [tourCommand]);
 
   const currentDistricts = useMemo(() => {
     return p.state ? getDistrictsForState(p.state) : [];
@@ -252,23 +278,7 @@ export function Eligibility({ go, profile, setProfile }) {
 
   // Reset profile
   const handleResetProfile = () => {
-    const empty = {
-      state: "",
-      district: "",
-      areaType: "any",
-      applicants: [],
-      applicant: "",
-      applicantOther: "",
-      sectors: [],
-      sector: "",
-      income: "",
-      turnover: "",
-      invest: null,
-      stage: "",
-      loan: null,
-      specifics: {},
-      demographics: { socialCategory: "", gender: "", ageGroup: "", isDisability: "" },
-    };
+    const empty = { ...EMPTY_PROFILE, specifics: {}, demographics: { ...EMPTY_PROFILE.demographics } };
     setP(empty);
     setProfile(null);
     setSelectedSchemeId("");

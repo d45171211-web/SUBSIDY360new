@@ -5,6 +5,15 @@ import { searchSchemes } from "../engine/search.js";
 import { matchScheme } from "../engine/matching.js";
 import { SchemeCard } from "../components/SchemeCard.jsx";
 
+function FilterSelect({ id, label, value, onChange, children }) {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <label className="tt" style={{ display: "block", marginBottom: 5 }}>{label}</label>
+      <select id={id} className="sel" value={value} onChange={onChange}>{children}</select>
+    </div>
+  );
+}
+
 export function Discover({ go, profile, compare, toggleCompare, query, setQuery }) {
   const { schemes: SCHEMES, index, facets, states: refStates, ministries } = useCatalogue();
   const STATES = refStates.length ? refStates : facets.states.map(s => s.value);
@@ -48,12 +57,6 @@ export function Discover({ go, profile, compare, toggleCompare, query, setQuery 
   useEffect(() => setPage(1), [f, sort, query]);
   const pages = Math.max(1, Math.ceil(rows.length / PER));
   const view = rows.slice((page - 1) * PER, page * PER);
-  const Sel = ({ id, k, label, children }) => (
-    <div style={{ minWidth: 0 }}>
-      <label className="tt" style={{ display: "block", marginBottom: 5 }}>{label}</label>
-      <select id={id} className="sel" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })}>{children}</select>
-    </div>
-  );
 
   return (
     <div className="fadein" style={{ padding: "34px 0 10px" }}>
@@ -70,15 +73,15 @@ export function Discover({ go, profile, compare, toggleCompare, query, setQuery 
 
       <div className="panel" style={{ padding: 16, marginBottom: 18 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", gap: 12 }}>
-          <Sel id="tour-filter-state" k="state" label="State"><option value="">All states</option>{STATES.map(s => <option key={s}>{s}</option>)}</Sel>
-          <Sel id="tour-filter-level" k="level" label="Central / State"><option value="">Both</option><option>Central</option><option>State</option></Sel>
-          <Sel k="applicant" label="Beneficiary"><option value="">Any</option>{APPLICANTS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}</Sel>
-          <Sel k="sector" label="Support Category"><option value="">All 34 Categories</option>{SECTORS.map(s => <option key={s.id} value={s.id}>{s.num ? `${s.num}. ` : ""}{s.label}</option>)}</Sel>
-          <Sel k="ministry" label="Department"><option value="">All departments</option>{ministryOptions.map(m => <option key={m.value} value={m.value}>{m.label} ({m.n})</option>)}</Sel>
-          <Sel k="invest" label="Investment size"><option value="">Any</option>{INVEST_BANDS.map(b => <option key={b.id} value={b.id}>{b.label}</option>)}</Sel>
-          <Sel k="loan" label="Loan required"><option value="">Any</option><option value="yes">Yes</option><option value="no">No</option></Sel>
-          <Sel k="benefitType" label="Benefit type"><option value="">Any</option><option value="capital">Capital subsidy</option><option value="interest">Interest subvention</option><option value="premium">Premium subsidy</option><option value="guarantee">Credit guarantee</option><option value="assistance">Direct assistance</option><option value="loan">Loan facilitation</option></Sel>
-          <Sel k="status" label="Status"><option value="">Any</option><option value="active">Active</option><option value="verify">Verify current cycle</option></Sel>
+          <FilterSelect id="tour-filter-state" label="State" value={f.state} onChange={e => setF({ ...f, state: e.target.value })}><option value="">All states</option>{STATES.map(s => <option key={s}>{s}</option>)}</FilterSelect>
+          <FilterSelect id="tour-filter-level" label="Central / State" value={f.level} onChange={e => setF({ ...f, level: e.target.value })}><option value="">Both</option><option>Central</option><option>State</option></FilterSelect>
+          <FilterSelect label="Beneficiary" value={f.applicant} onChange={e => setF({ ...f, applicant: e.target.value })}><option value="">Any</option>{APPLICANTS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}</FilterSelect>
+          <FilterSelect label="Support Category" value={f.sector} onChange={e => setF({ ...f, sector: e.target.value })}><option value="">All 34 Categories</option>{SECTORS.map(s => <option key={s.id} value={s.id}>{s.num ? `${s.num}. ` : ""}{s.label}</option>)}</FilterSelect>
+          <FilterSelect label="Department" value={f.ministry} onChange={e => setF({ ...f, ministry: e.target.value })}><option value="">All departments</option>{ministryOptions.map(m => <option key={m.value} value={m.value}>{m.label} ({m.n})</option>)}</FilterSelect>
+          <FilterSelect label="Investment size" value={f.invest} onChange={e => setF({ ...f, invest: e.target.value })}><option value="">Any</option>{INVEST_BANDS.map(b => <option key={b.id} value={b.id}>{b.label}</option>)}</FilterSelect>
+          <FilterSelect label="Loan required" value={f.loan} onChange={e => setF({ ...f, loan: e.target.value })}><option value="">Any</option><option value="yes">Yes</option><option value="no">No</option></FilterSelect>
+          <FilterSelect label="Benefit type" value={f.benefitType} onChange={e => setF({ ...f, benefitType: e.target.value })}><option value="">Any</option><option value="capital">Capital subsidy</option><option value="interest">Interest subvention</option><option value="premium">Premium subsidy</option><option value="guarantee">Credit guarantee</option><option value="assistance">Direct assistance</option><option value="loan">Loan facilitation</option></FilterSelect>
+          <FilterSelect label="Status" value={f.status} onChange={e => setF({ ...f, status: e.target.value })}><option value="">Any</option><option value="active">Active</option><option value="verify">Verify current cycle</option></FilterSelect>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14, flexWrap: "wrap", gap: 10 }}>
           <span className="tt">{rows.length} scheme{rows.length !== 1 ? "s" : ""} match{query ? ` · query: “${query}”` : ""}</span>
