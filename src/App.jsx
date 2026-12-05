@@ -11,12 +11,11 @@ import { Intelligence } from "./pages/Intelligence.jsx";
 import { Combine } from "./pages/Combine.jsx";
 import { PublicMoney } from "./pages/PublicMoney.jsx";
 import { About } from "./pages/About.jsx";
-import { Story } from "./pages/Story.jsx";
 import { LiveAudience } from "./pages/LiveAudience.jsx";
 import { LiveScreen } from "./pages/LiveScreen.jsx";
 
 const NAV = [
-  ["overview", "Overview"], ["story", "Family Story"], ["discover", "Discover Schemes"], ["eligibility", "My Eligibility"],
+  ["overview", "Overview"], ["discover", "Discover Schemes"], ["eligibility", "My Eligibility"],
   ["compare", "Compare"], ["intel", "Scheme Intelligence"], ["combine", "Combination Engine"],
   ["money", "Public Money"], ["about", "About"],
 ];
@@ -313,7 +312,6 @@ function Shell() {
 
   const view = {
     overview: <Overview go={go} setQuery={setQuery} compare={compare} toggleCompare={toggleCompare} />,
-    story: <Story go={go} />,
     discover: <Discover go={go} profile={profile} compare={compare} toggleCompare={toggleCompare} query={query} setQuery={setQuery} />,
     eligibility: <Eligibility go={go} profile={profile} setProfile={handleSetProfile} tourCommand={eligTourCmd} onStateSync={(st) => { eligStateRef.current = st; }} />,
     compare: <Compare compare={compare} toggleCompare={toggleCompare} setCompare={setCompare} go={go} notify={notify} />,
@@ -419,7 +417,7 @@ function Shell() {
               Evidence-first interface for navigating government schemes. Not affiliated with the Government of India. Verify all details on official portals.
             </div>
             <div className="foot-links">
-              {[["overview", "Overview"], ["story", "Family Story"], ["discover", "Discover"], ["eligibility", "Eligibility"], ["compare", "Compare"], ["money", "Public Money"], ["live", "Live Audience"], ["screen", "Projector Screen"], ["about", "About"]].map(([k, l]) => (
+              {[["overview", "Overview"], ["discover", "Discover"], ["eligibility", "Eligibility"], ["compare", "Compare"], ["money", "Public Money"], ["live", "Live Audience"], ["screen", "Projector Screen"], ["about", "About"]].map(([k, l]) => (
                 <button key={k} type="button" onClick={() => go(k)}>{l}</button>
               ))}
             </div>

@@ -1225,26 +1225,6 @@ table.cmp td.lbl {
   }
 }
 
-/* Story page scroll reveal */
-.story-card {
-  opacity: 0.35;
-  transform: translateY(16px);
-  transition: opacity 0.45s ease, transform 0.45s ease;
-}
-
-.story-card.in-view {
-  opacity: 1;
-  transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .story-card {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
-
 /* Printable scheme card (@media print) */
 @media print {
   .strip,
