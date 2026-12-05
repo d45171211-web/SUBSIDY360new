@@ -118,7 +118,6 @@
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isAudienceRoute = () => /^#\/?(live|screen)(\b|\?)/i.test(location.hash);
   const matchesPage = (p) => !p || (location.pathname.split('/').pop() || 'index.html').toLowerCase() === p.toLowerCase() || location.pathname.endsWith('/');
 
   function isVisible(el) {
@@ -334,10 +333,9 @@
   }
 
   // Capture-phase blocker: only highlighted target, tour controls, and header Guide button work.
-  // Never trap phone users if target disappears or route changes to #live / #screen.
+  // Never trap phone users if target disappears.
   function onDocClick(e) {
     if (!active) return;
-    if (isAudienceRoute()) { endTour(false); return; }
     const guideBtn = document.querySelector('#tour-guide-btn');
     if (guideBtn?.contains(e.target)) return;
     if (tooltip?.contains(e.target)) return;
@@ -392,7 +390,7 @@
     closeMenu();
     bridge()?.setMethodOpen?.(false);
     preSnapshot = null;
-    if (!isAudienceRoute()) bridge()?.finishAtCurrentStage?.();
+    bridge()?.finishAtCurrentStage?.();
   }
 
   async function start(startIndex = 0) {
@@ -428,17 +426,11 @@
   }
 
   async function init() {
-    window.addEventListener('hashchange', () => {
-      if (isAudienceRoute()) {
-        document.querySelector('.s360-resume-banner')?.remove();
-        if (active) endTour(false);
-      }
-    });
     document.addEventListener('click', (e) => {
       if (e.target.closest('#tour-guide-btn')) { e.preventDefault(); start(0); }
     }, true);
 
-    if (isAudienceRoute() || !store.ok() || store.get(DONE_KEY)) return;
+    if (!store.ok() || store.get(DONE_KEY)) return;
     const ready = await waitForEl('#tour-central-schemes', 6000);
     if (!ready) return;
 
