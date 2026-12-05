@@ -146,14 +146,14 @@ img, svg, canvas, video {
 }
 
 .strip-in {
-  max-width: 1240px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 0 20px;
   padding-left: max(20px, env(safe-area-inset-left));
   padding-right: max(20px, env(safe-area-inset-right));
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   height: 60px;
 }
 
@@ -161,15 +161,15 @@ img, svg, canvas, video {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   min-width: 44px;
   min-height: 44px;
-  padding: 6px 10px;
+  padding: 6px 9px;
   border-radius: 6px;
   border: 1px solid var(--line2);
   background: var(--panel);
   color: var(--paper);
-  font: 600 13px var(--sans);
+  font: 600 12.5px var(--sans);
   cursor: pointer;
   flex-shrink: 0;
   transition: background-color .15s ease, border-color .15s ease, opacity .15s ease;
@@ -188,28 +188,6 @@ img, svg, canvas, video {
 .s360-hdr-back:disabled {
   opacity: 0.42;
   cursor: default;
-}
-
-@media (max-width: 1260px) {
-  .strip-in {
-    gap: 8px;
-  }
-  .logo span {
-    display: none;
-  }
-  .nav-d button {
-    padding: 7px 7px;
-    font-size: 12px;
-  }
-}
-
-@media (max-width: 640px) {
-  .s360-hdr-back {
-    padding: 0;
-  }
-  .s360-hdr-back-label {
-    display: none;
-  }
 }
 
 .logo {
@@ -243,19 +221,20 @@ img, svg, canvas, video {
   display: flex;
   gap: 2px;
   margin-left: auto;
-  flex-shrink: 0
+  min-width: 0;
 }
 
 .nav-d button {
   background: none;
   border: none;
   color: var(--muted);
-  font: 500 12.5px var(--sans);
-  padding: 7px 11px;
+  font: 500 12px var(--sans);
+  padding: 7px 8px;
   cursor: pointer;
   border-radius: 3px;
-  letter-spacing: .02em;
+  letter-spacing: .01em;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: all .15s ease
 }
 
@@ -268,6 +247,43 @@ img, svg, canvas, video {
   color: var(--paper);
   background: var(--panel2);
   box-shadow: inset 0 -2px 0 var(--em)
+}
+
+@media (max-width: 1320px) {
+  .logo span {
+    display: none;
+  }
+  .nav-d button {
+    padding: 7px 7.5px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 1210px) {
+  .strip-in {
+    gap: 8px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .s360-hdr-back {
+    padding: 0;
+  }
+  .s360-hdr-back-label {
+    display: none;
+  }
+  .nav-d button {
+    padding: 7px 6.5px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 640px) {
+  .s360-hdr-back {
+    padding: 0;
+  }
+  .s360-hdr-back-label {
+    display: none;
+  }
 }
 
 .burger {
@@ -297,7 +313,8 @@ img, svg, canvas, video {
   }
 
   .burger {
-    display: flex
+    display: flex;
+    margin-left: 0;
   }
 
   .nav-m {
