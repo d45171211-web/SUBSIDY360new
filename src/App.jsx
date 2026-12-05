@@ -171,6 +171,15 @@ function Shell() {
         setEligTourCmd(null);
         setTourReset(v => v + 1);
       },
+      finishAtCurrentStage: () => {
+        setMenu(false);
+        setMethod(false);
+        setEligTourCmd(null);
+        try {
+          const cur = TAB_LABELS[tab] ? tab : "overview";
+          window.history.replaceState({ tab: cur, schemeId }, "", `#${cur}`);
+        } catch {}
+      },
       setMenuOpen: (open) => setMenu(Boolean(open)),
       setMethodOpen: (open) => setMethod(Boolean(open)),
       goTab: (t) => {

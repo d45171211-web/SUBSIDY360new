@@ -177,11 +177,11 @@
 
     if (confirmMode) {
       tooltip.innerHTML =
-        `<div id="s360-title" class="s360-title">Skip the guide?</div>` +
-        `<p class="s360-text">Skip the guide? You can reopen it anytime from the Guide button.</p>` +
+        `<div id="s360-title" class="s360-title">End the guide here?</div>` +
+        `<p class="s360-text">Stay on this page and close the guide. You can reopen it anytime from the Guide button.</p>` +
         `<div class="s360-actions">` +
         `<button type="button" class="s360-btn s360-back" data-act="cancel-skip">Continue guide</button>` +
-        `<button type="button" class="s360-btn s360-next" data-act="confirm-skip">Yes, skip</button></div>`;
+        `<button type="button" class="s360-btn s360-next" data-act="confirm-skip">End here</button></div>`;
       tooltip.querySelector('[data-act="cancel-skip"]').addEventListener('click', () => { confirmMode = false; renderTooltip(step); position(); });
       tooltip.querySelector('[data-act="confirm-skip"]').addEventListener('click', () => endTour(true));
       tooltip.querySelector('[data-act="cancel-skip"]').focus({ preventScroll: true });
@@ -194,20 +194,20 @@
 
     tooltip.innerHTML =
       `<div class="s360-head"><span class="s360-counter">Step ${pos + 1} of ${total}</span>` +
-      `<button type="button" class="s360-btn s360-close-x" data-act="quick-exit" aria-label="Close guide">✕</button></div>` +
+      `<button type="button" class="s360-btn s360-close-x" data-act="quick-exit" aria-label="End guide here">✕</button></div>` +
       `<div class="s360-progress" aria-hidden="true"><div class="s360-progress-bar" style="width:${pct}%"></div></div>` +
       `<h3 id="s360-title" class="s360-title">${step.title}</h3>` +
       `<p class="s360-text">${step.text}</p>` +
       (isInput && step.example ? `<div class="s360-example-row"><button type="button" class="s360-btn s360-fill" data-act="fill">Fill example for me</button></div>` : '') +
       `<div class="s360-actions">` +
-      `<button type="button" class="s360-btn s360-skip" data-act="skip">Skip</button>` +
+      `<button type="button" class="s360-btn s360-skip" data-act="skip">End here</button>` +
       `<div class="s360-actions-right">` +
       (pos > 0 ? `<button type="button" class="s360-btn s360-back" data-act="back">Back</button>` : '') +
       (isInfo || isInput ? `<button type="button" class="s360-btn s360-next" data-act="next" ${valid ? '' : 'disabled'}>${step.finishLabel || 'Next'}</button>` : '') +
       `</div></div>`;
 
     tooltip.querySelector('[data-act="quick-exit"]').addEventListener('click', () => endTour(true));
-    tooltip.querySelector('[data-act="skip"]').addEventListener('click', askSkip);
+    tooltip.querySelector('[data-act="skip"]').addEventListener('click', () => endTour(true));
     tooltip.querySelector('[data-act="back"]')?.addEventListener('click', () => moveStep(-1));
     const nextBtn = tooltip.querySelector('[data-act="next"]');
     nextBtn?.addEventListener('click', () => moveStep(1));
@@ -391,7 +391,8 @@
     bindGlobal(false);
     closeMenu();
     bridge()?.setMethodOpen?.(false);
-    if (preSnapshot) { bridge()?.restoreAfterTour(preSnapshot); preSnapshot = null; }
+    preSnapshot = null;
+    if (!isAudienceRoute()) bridge()?.finishAtCurrentStage?.();
   }
 
   async function start(startIndex = 0) {
@@ -417,7 +418,7 @@
     banner.setAttribute('aria-label', 'Resume guided tour');
     banner.innerHTML =
       `<div><strong>Resume guide from step ${displayNum}?</strong></div>` +
-      `<div class="s360-actions"><button type="button" class="s360-btn s360-skip" data-act="dismiss">Skip</button>` +
+      `<div class="s360-actions"><button type="button" class="s360-btn s360-skip" data-act="dismiss">Dismiss</button>` +
       `<button type="button" class="s360-btn s360-next" data-act="resume">Resume</button></div>`;
     document.body.appendChild(banner);
     banner.querySelector('[data-act="resume"]').addEventListener('click', () => { banner.remove(); start(savedRaw); });
@@ -453,6 +454,6 @@
     }
   }
 
-  window.Subsidy360Tour = { start: () => start(0), restart: () => start(0), skip: () => endTour(true) };
+  window.Subsidy360Tour = { start: () => start(0), restart: () => start(0), end: () => endTour(true), skip: () => endTour(true) };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
 })();
