@@ -8,6 +8,7 @@
       "connector": "myscheme",
       "label": "National & State Schemes Catalogue",
       "path": "data/schemes.json",
+      "fetchedAt": "Sep 2026",
       "enabled": true
     },
     {

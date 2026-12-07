@@ -218,8 +218,35 @@ function deriveSchemeDefaults(scheme, profile) {
     };
   }
 
-  // General fallback
-  const maxCap = scheme.maxBenefitL ? scheme.maxBenefitL * 100000 : 0;
+  // General fallback — prefer precomputed economicCost extracted from scheme text
+  const ec = scheme.economicCost;
+  const maxCap = ec?.maxBenefitINR || (scheme.maxBenefitL ? Math.round(scheme.maxBenefitL * 100000) : 0);
+  if (ec?.subsidyPct != null && ec.subsidyPct > 0 && ec.subsidyPct <= 100) {
+    return {
+      subsidyRate: ec.subsidyPct,
+      subsidyAmount: 0,
+      subsidyMode: "pct",
+      ceilingCap: maxCap,
+      taxState: "na",
+      taxAmount: 0,
+      isNonCapital: false,
+      provenanceRate: "calculated",
+      note: `Extracted ${ec.subsidyPct}% support rate${maxCap > 0 ? ` with ₹${maxCap.toLocaleString("en-IN")} ceiling` : ""} from published scheme record (${ec.benefitType}).`,
+    };
+  }
+  if (ec?.maxBenefitINR != null && ec.maxBenefitINR > 0 && /direct|dbt|scholarship|stipend|housing|insurance|grant/i.test(ec.benefitType || "")) {
+    return {
+      subsidyRate: 0,
+      subsidyAmount: ec.maxBenefitINR,
+      subsidyMode: "fixed",
+      ceilingCap: ec.maxBenefitINR,
+      taxState: "na",
+      taxAmount: 0,
+      isNonCapital: false,
+      provenanceRate: "calculated",
+      note: `Extracted ₹${ec.maxBenefitINR.toLocaleString("en-IN")} ${ec.benefitType} benefit ceiling from published scheme record.`,
+    };
+  }
   const pctMatch = (scheme.benefit || "").match(/(\d{1,2}(?:\.\d+)?)\s*%/);
   if (pctMatch && Number(pctMatch[1]) > 0 && Number(pctMatch[1]) <= 100) {
     return {

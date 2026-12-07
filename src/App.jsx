@@ -314,7 +314,7 @@ function Shell() {
     compare: <Compare compare={compare} toggleCompare={toggleCompare} setCompare={setCompare} go={go} notify={notify} />,
     intel: <Intelligence schemeId={schemeId} setSchemeId={setSchemeId} go={go} profile={profile} />,
     combine: <Combine compare={compare} />,
-    money: <PublicMoney openMethod={() => setMethod(true)} />,
+    money: <PublicMoney openMethod={() => setMethod(true)} go={go} />,
     about: <About openMethod={() => setMethod(true)} />,
   }[tab] || notFoundView;
 

@@ -23,7 +23,8 @@ export const EMPTY_CATALOGUE = {
   facets: { states: [], levels: [], sectors: [], applicants: [], ministries: [], benefitTypes: [], statuses: [] },
   ministries: [],
   states: [],
-  budget: { bySchemeId: new Map(), byMinistry: new Map(), trend: [], sectorSplit: [], metas: [] },
+  budget: { bySchemeId: new Map(), byMinistry: new Map(), demoBudgets: [], trend: [], sectorSplit: [], metas: [] },
+  economicCosts: { meta: null, byState: [], bySector: [], byInstrument: [], byScheme: {} },
   sources: [],
   stats: { total: 0, central: 0, state: 0, withSource: 0, directPortals: 0, allocationCr: 0, notReportedFields: 0 },
   status: "idle",
@@ -164,11 +165,26 @@ export async function loadCatalogue() {
     problems.push({ source: "union-budget", message: e.message });
   }
 
+  // 5b. Precomputed economic cost map across all 4,670 schemes.
+  let economicCosts = EMPTY_CATALOGUE.economicCosts;
+  try {
+    const ecJson = await fetchJson("data/economic-costs.json");
+    if (ecJson && ecJson.byScheme) economicCosts = ecJson;
+  } catch (e) {
+    problems.push({ source: "economic-costs", message: e.message });
+  }
+
   for (const s of schemes) {
     const ov = VERIFIED_SCHEME_OVERRIDES[s.id];
     if (ov) {
       Object.assign(s, ov);
       s.hasDirectSource = true;
+    }
+    const ec = economicCosts.byScheme?.[s.id];
+    if (ec) {
+      s.economicCost = ec;
+      if (!s.benefitType && ec.benefitType) s.benefitType = ec.benefitType;
+      if (s.maxBenefitL == null && ec.maxBenefitL != null) s.maxBenefitL = ec.maxBenefitL;
     }
     const b = budget.bySchemeId.get(s.id);
     if (b && !s.allocationCr) {
@@ -197,7 +213,7 @@ export async function loadCatalogue() {
   return {
     schemes, byId, index,
     facets: buildFacets(schemes, ministryLabels),
-    ministries, states, budget, sources, problems,
+    ministries, states, budget, economicCosts, sources, problems,
     stats: buildStats(schemes, budget),
     status: "ready",
   };

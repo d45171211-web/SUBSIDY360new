@@ -25,7 +25,7 @@ for (const entry of manifest.packs.filter((p) => p.enabled !== false)) {
   }
   let records = Array.isArray(json) ? json : json.schemes || json.records || [];
   if (Array.isArray(records[0])) records = records.flat();
-  packs.push({ id: entry.id, records, kind: "schemes" });
+  packs.push({ id: entry.id, records, kind: "schemes", fetchedAt: json.meta?.fetchedAt || entry.fetchedAt || null });
 }
 
 let total = 0, rejectedTotal = 0;
@@ -35,7 +35,7 @@ const ids = new Map();
 for (const pack of packs) {
   let ok = 0, bad = 0;
   for (const r of pack.records) {
-    const rec = normalizeScheme(r, { connector: pack.id, pack: pack.id });
+    const rec = normalizeScheme(r, { connector: pack.id, pack: pack.id, fetchedAt: pack.fetchedAt });
     const errors = validateScheme(rec);
     if (rec && !errors.length) {
       ok++;

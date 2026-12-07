@@ -1225,6 +1225,10 @@ table.cmp td.lbl {
   }
 }
 
+.recharts-tooltip-wrapper {
+  pointer-events: none;
+}
+
 /* Printable scheme card (@media print) */
 @media print {
   .strip,

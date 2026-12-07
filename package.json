@@ -12,6 +12,7 @@
     "import:state": "node scripts/import-pack.mjs --source state",
     "import:budget": "node scripts/import-pack.mjs --source budget",
     "validate:data": "node scripts/validate-catalogue.mjs",
+    "build:economics": "node scripts/compute-economic-costs.mjs",
     "loadtest:generate": "node scripts/generate-loadtest.mjs"
   },
   "dependencies": {
