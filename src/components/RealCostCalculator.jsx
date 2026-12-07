@@ -303,7 +303,13 @@ export function RealCostCalculator({ scheme, profile }) {
   const [ceilingCap, setCeilingCap] = useState(defaults.ceilingCap);
   const [taxState, setTaxState] = useState(defaults.taxState); // 'official' | 'na' | 'none' | 'user'
   const [userTaxBenefit, setUserTaxBenefit] = useState(0);
+  const [dwlRatePct, setDwlRatePct] = useState(15); // Benchmark Marginal Cost of Public Funds (deadweight loss + admin overhead %)
   const [showEconomicsNote, setShowEconomicsNote] = useState(false);
+
+  // Sync initial cost if profile investment band changes
+  useEffect(() => {
+    setInitialCost(initialCostDefault);
+  }, [initialCostDefault]);
 
   // Sync state when scheme changes
   useEffect(() => {
@@ -367,6 +373,15 @@ export function RealCostCalculator({ scheme, profile }) {
 
   // Percentage cost reduction
   const pctSaving = costWithoutSupport > 0 ? ((totalSaving / costWithoutSupport) * 100).toFixed(1) : 0;
+
+  // 8. Economic Cost = Real resource opportunity cost + Deadweight Loss / MCPF on public transfer
+  const totalPublicTransfer = govSubsidy + effectiveTaxBenefit;
+  const effectiveDwlPct = Math.max(0, Number(dwlRatePct) || 0);
+  const deadweightLoss = useMemo(() => {
+    if (totalPublicTransfer <= 0) return 0;
+    return totalPublicTransfer * (effectiveDwlPct / 100);
+  }, [totalPublicTransfer, effectiveDwlPct]);
+  const economicResourceCost = costWithoutSupport + deadweightLoss;
 
   return (
     <div
@@ -937,13 +952,45 @@ export function RealCostCalculator({ scheme, profile }) {
           <div className="panel" style={{ padding: "12px 14px", background: "var(--bg2)", border: "1px solid var(--line)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
               <span className="tt" style={{ fontSize: 10.5 }}>ECONOMIC COST</span>
-              <ProvenanceBadge type="notAvailable" />
+              <ProvenanceBadge type="calculated" />
             </div>
-            <div className="mono" style={{ fontSize: 14, fontWeight: 700, color: "var(--muted2)", marginBottom: 4, paddingTop: 3 }}>
-              Not available
+            <div className="mono" style={{ fontSize: 17, fontWeight: 700, color: "var(--amber)", marginBottom: 4 }}>
+              {fmtINR(economicResourceCost)}
             </div>
-            <div style={{ fontSize: 11.5, color: "var(--muted)", lineHeight: 1.35 }}>
-              True opportunity cost & deadweight loss; no raw dataset supports a guess.
+            <div style={{ fontSize: 11.5, color: "var(--muted)", lineHeight: 1.35, marginBottom: 8 }}>
+              Resource opportunity cost ({fmtINR(costWithoutSupport)}) + {effectiveDwlPct}% MCPF/deadweight loss ({fmtINR(deadweightLoss)}).
+            </div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap", paddingTop: 6, borderTop: "1px dashed var(--line)" }}>
+              <span style={{ fontSize: 10.5, color: "var(--muted2)" }}>MCPF / DWL rate:</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                {[0, 10, 15, 20].map(pct => (
+                  <button
+                    key={pct}
+                    type="button"
+                    className="chip"
+                    onClick={() => setDwlRatePct(pct)}
+                    style={{
+                      fontSize: 10,
+                      padding: "1px 6px",
+                      background: effectiveDwlPct === pct ? "var(--em)" : "var(--panel)",
+                      color: effectiveDwlPct === pct ? "#FAF9F5" : "var(--muted)",
+                    }}
+                  >
+                    {pct}%
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  aria-label="Custom deadweight loss percentage"
+                  min="0"
+                  max="100"
+                  value={dwlRatePct}
+                  onChange={(e) => setDwlRatePct(e.target.value === "" ? 0 : Math.max(0, Math.min(100, Number(e.target.value))))}
+                  className="txt"
+                  style={{ width: 46, padding: "2px 5px", fontSize: 10.5, fontFamily: "var(--mono)", textAlign: "right" }}
+                />
+                <span className="mono" style={{ fontSize: 10.5, color: "var(--muted)" }}>%</span>
+              </div>
             </div>
           </div>
         </div>
