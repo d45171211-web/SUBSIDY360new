@@ -70,7 +70,7 @@
     // 2. Select State from dropdown menu
     { id: 'discover-state', selector: '#tour-filter-state', type: 'input', title: 'Select State from Dropdown', text: 'Open the State dropdown to filter schemes (e.g. Gujarat) or tap Fill example.', page: 'index.html', example: 'Gujarat', validate: (el) => el.value !== '', before: () => ensureTab('discover', '#tour-filter-state') },
     // Discover: single crisp action
-    { id: 'discover-compare', selector: '#tour-discover-grid [data-tour="compare-btn"]', type: 'click', title: 'Add to Compare', text: 'Tap + Compare on PM Surya Ghar to queue it for side-by-side comparison.', page: 'index.html', before: () => ensureTab('discover', '#tour-discover-grid') },
+    { id: 'discover-compare', selector: '#tour-discover-grid [data-tour="compare-btn"]', type: 'click', title: 'Add to Compare', text: (el) => el?.dataset?.schemeName ? `Tap + Compare on ${el.dataset.schemeName} to queue it for side-by-side comparison.` : 'Tap + Compare on this scheme to queue it for side-by-side comparison.', page: 'index.html', before: () => ensureTab('discover', '#tour-discover-grid') },
 
     // My Eligibility (explained in detail)
     { id: 'nav-elig-mobile', selector: '.nav-m button[data-nav="eligibility"]', type: 'click', title: 'Open My Eligibility', text: 'Tap My Eligibility in the menu to qualify step-by-step.', page: 'index.html', mobileOnly: true, before: () => ensureMenuTab('discover', '#tour-discover-grid'), after: closeMenu },
@@ -117,6 +117,7 @@
   };
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const escHtml = (str) => String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const matchesPage = (p) => !p || (location.pathname.split('/').pop() || 'index.html').toLowerCase() === p.toLowerCase() || location.pathname.endsWith('/');
 
@@ -190,13 +191,14 @@
     const isInput = step.type === 'input';
     const isInfo = step.type === 'info';
     const valid = !isInput || !step.validate || step.validate(targetEl);
+    const bodyText = typeof step.text === 'function' ? step.text(targetEl) : step.text;
 
     tooltip.innerHTML =
       `<div class="s360-head"><span class="s360-counter">Step ${pos + 1} of ${total}</span>` +
       `<button type="button" class="s360-btn s360-close-x" data-act="quick-exit" aria-label="End guide here">✕</button></div>` +
       `<div class="s360-progress" aria-hidden="true"><div class="s360-progress-bar" style="width:${pct}%"></div></div>` +
-      `<h3 id="s360-title" class="s360-title">${step.title}</h3>` +
-      `<p class="s360-text">${step.text}</p>` +
+      `<h3 id="s360-title" class="s360-title">${escHtml(step.title)}</h3>` +
+      `<p class="s360-text">${escHtml(bodyText)}</p>` +
       (isInput && step.example ? `<div class="s360-example-row"><button type="button" class="s360-btn s360-fill" data-act="fill">Fill example for me</button></div>` : '') +
       `<div class="s360-actions">` +
       `<button type="button" class="s360-btn s360-skip" data-act="skip">End here</button>` +
