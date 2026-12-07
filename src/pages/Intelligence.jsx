@@ -7,6 +7,7 @@ import { Check } from "../components/Check.jsx";
 import { SelfEligibilityChecklist } from "../components/SelfEligibilityChecklist.jsx";
 import { SolarPaybackCalculator } from "../components/SolarPaybackCalculator.jsx";
 import { QrCodeSvg } from "../components/QrCodeSvg.jsx";
+import { StructuredLines } from "../components/RichText.jsx";
 import { STORY_CHAPTERS } from "../data/story.js";
 
 export function Intelligence({ schemeId, go, profile, setSchemeId }) {
@@ -17,10 +18,17 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
   const alloc = budget.bySchemeId.get(s.id) || s.allocationCr;
   const m = matchScheme(s, profile || {});
   const demoInfo = STORY_CHAPTERS.find(c => c.schemeId === s.id);
-  const demoIds = new Set(STORY_CHAPTERS.map(c => c.schemeId));
+  const priorityIds = [...STORY_CHAPTERS.map(c => c.schemeId), "pmegp", "pm-kusum", "pmfby", s.id];
+  const seenIds = new Set();
+  const prioritized = [];
+  for (const pid of priorityIds) {
+    if (seenIds.has(pid)) continue;
+    const found = SCHEMES.find(x => x.id === pid);
+    if (found) { seenIds.add(pid); prioritized.push(found); }
+  }
   const dropdownSchemes = [
-    ...STORY_CHAPTERS.map(c => SCHEMES.find(x => x.id === c.schemeId)).filter(Boolean),
-    ...SCHEMES.filter(x => !demoIds.has(x.id)).slice(0, 196),
+    ...prioritized,
+    ...SCHEMES.filter(x => !seenIds.has(x.id)).slice(0, Math.max(0, 200 - prioritized.length)),
   ];
   const officialUrl = demoInfo?.sourceUrl || s.sourceUrl || `https://www.myscheme.gov.in/schemes/${s.id}`;
   return (
@@ -65,7 +73,11 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="panel" style={{ padding: 20 }}>
             <div className="tt" style={{ marginBottom: 8 }}>Overview & benefit</div>
-            <p style={{ fontSize: 14.5 }}>{s.benefit ? `${s.benefit}.` : "Benefit details not reported by the source. Verify on the official portal below."}</p>
+            {s.benefit ? (
+              <StructuredLines text={s.benefit} previewCount={5} />
+            ) : (
+              <p style={{ fontSize: 14.5 }}>Benefit details not reported by the source. Verify on the official portal below.</p>
+            )}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 150px), 1fr))", gap: 12, marginTop: 16 }}>
               {[["Benefit type", s.benefitType || "Not reported"], ["Maximum support", s.maxBenefitL != null ? fmtL(s.maxBenefitL) : "Not reported"],
               ["Who can benefit", s.applicants.length ? s.applicants.map(appLabel).join(", ") : "Not reported"], ["Availability", s.states === "all" ? "All India" : (s.states.join(", ") || "Not reported")]].map(([k, v]) => (
@@ -78,29 +90,30 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
             {s.maxBenefitNote && <div style={{ marginTop: 14, fontSize: 12, color: "var(--muted2)" }}>ℹ {s.maxBenefitNote}</div>}
           </div>
 
-          <div className="panel" style={{ padding: 20 }}>
-            <div className="tt" style={{ marginBottom: 10 }}>Benefit breakdown</div>
-            {s.maxBenefitL != null ? (
-              <p style={{ fontSize: 13.5, color: "var(--muted)" }}>
-                On an eligible project at the top subsidy tier, support can reach <b className="mono" style={{ color: "var(--gold)" }}>{fmtL(s.maxBenefitL)}</b>. {s.maxBenefitNote}. The sanctioned figure always follows official appraisal.
+          {(s.maxBenefitL != null || s.maxBenefitNote) && (
+            <div className="panel" style={{ padding: 20 }}>
+              <div className="tt" style={{ marginBottom: 10 }}>Benefit breakdown</div>
+              <p style={{ fontSize: 13.5, color: "var(--muted)", margin: 0 }}>
+                {s.maxBenefitL != null ? (
+                  <>
+                    At the top eligible tier, support reaches <b className="mono" style={{ color: "var(--gold)" }}>{fmtL(s.maxBenefitL)}</b>.{" "}
+                    {s.maxBenefitNote ? `${s.maxBenefitNote}. ` : ""}
+                  </>
+                ) : (
+                  <>{s.maxBenefitNote}. </>
+                )}
+                The sanctioned figure always follows official appraisal.
               </p>
-            ) : (
-              <p style={{ fontSize: 13.5, color: "var(--muted)" }}>
-                {s.benefit || (s.benefitType ? `Benefit category: ${s.benefitType}` : "Benefit details subject to scheme guidelines and official appraisal.")}
-              </p>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="grid-cards">
             <div className="panel" style={{ padding: 20 }}>
               <div className="tt" style={{ marginBottom: 10 }}>Documents typically required</div>
               {s.docs.length === 0 ? (
-                <div style={{ fontSize: 13, color: "var(--txt)", lineHeight: 1.5 }}>
-                  <div style={{ display: "flex", gap: 8, padding: "3px 0" }}><span style={{ color: "var(--em)" }}>▸</span> Aadhaar Card / Government Identity Proof</div>
-                  <div style={{ display: "flex", gap: 8, padding: "3px 0" }}><span style={{ color: "var(--em)" }}>▸</span> Active Bank Account Passbook (Aadhaar-seeded)</div>
-                  <div style={{ display: "flex", gap: 8, padding: "3px 0" }}><span style={{ color: "var(--em)" }}>▸</span> State Residence / Domicile Certificate</div>
-                  <div style={{ display: "flex", gap: 8, padding: "3px 0" }}><span style={{ color: "var(--em)" }}>▸</span> Passport-size photographs & completed application</div>
-                  <div style={{ fontSize: 11, color: "var(--muted2)", marginTop: 8 }}>Standard verification proofs. Exact documents may vary by nodal portal.</div>
+                <div style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.55 }}>
+                  <span className="badge b-nr" style={{ marginBottom: 8 }}>! Not reported in source export</span>
+                  <div>Scheme-specific document lists were not included in this catalogue export. Verify exact proofs on the official portal before applying.</div>
                 </div>
               ) : (
                 s.docs.map(d => <div key={d} style={{ display: "flex", gap: 9, fontSize: 13.5, padding: "5px 0" }}><span style={{ color: "var(--em)" }}>▸</span>{d}</div>)
@@ -109,11 +122,9 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
             <div className="panel" style={{ padding: 20 }}>
               <div className="tt" style={{ marginBottom: 10 }}>Application process</div>
               {s.process.length === 0 ? (
-                <div style={{ fontSize: 13, color: "var(--txt)", lineHeight: 1.5 }}>
-                  <div style={{ display: "flex", gap: 10, padding: "4px 0" }}><span className="mono" style={{ color: "var(--cy)", fontWeight: 600 }}>01</span> Register on the state / central official portal or visit nearest District Office / CSC.</div>
-                  <div style={{ display: "flex", gap: 10, padding: "4px 0" }}><span className="mono" style={{ color: "var(--cy)", fontWeight: 600 }}>02</span> Fill out the prescribed application form with personal and project details.</div>
-                  <div style={{ display: "flex", gap: 10, padding: "4px 0" }}><span className="mono" style={{ color: "var(--cy)", fontWeight: 600 }}>03</span> Submit required proofs and receive an acknowledgment receipt/application ID.</div>
-                  <div style={{ display: "flex", gap: 10, padding: "4px 0" }}><span className="mono" style={{ color: "var(--cy)", fontWeight: 600 }}>04</span> Departmental inspection/approval followed by subsidy disbursement or sanction.</div>
+                <div style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.55 }}>
+                  <span className="badge b-nr" style={{ marginBottom: 8 }}>! Not reported in source export</span>
+                  <div>Step-by-step workflow was not included in this catalogue export. Check the official scheme portal or nearest CSC for filing steps.</div>
                 </div>
               ) : (
                 s.process.map((d, i) => <div key={d} style={{ display: "flex", gap: 10, fontSize: 13.5, padding: "5px 0" }}><span className="mono" style={{ color: "var(--cy)", fontWeight: 600 }}>{String(i + 1).padStart(2, "0")}</span>{d}</div>)
@@ -144,8 +155,22 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
             {alloc ? (
               <>
                 <div className="kv"><span className="k">Budget Estimate (BE){alloc.fy ? `, ${alloc.fy}` : ""}</span><span className="v mono" style={{ color: "var(--gold)", fontWeight: 600 }}>{fmtCr(alloc.be)}</span></div>
-                <div className="kv"><span className="k">Revised Estimate (RE)</span><span className="v">{alloc.re != null ? <span className="mono" style={{ color: "var(--cy)" }}>{fmtCr(alloc.re)}</span> : <span className="badge b-verified">Cycle budget assigned</span>}</span></div>
-                <div className="kv"><span className="k">Actual expenditure</span><span className="v">{alloc.actual != null ? <span className="mono" style={{ color: "var(--em)" }}>{fmtCr(alloc.actual)}</span> : <span className="badge b-verified">Disbursed per claim</span>}</span></div>
+                <div className="kv">
+                  <span className="k">Revised Estimate (RE){alloc.re == null && alloc.rePrev24_25 != null ? ", FY 2024-25" : ""}</span>
+                  <span className="v">
+                    {(alloc.re ?? alloc.rePrev24_25) != null
+                      ? <span className="mono" style={{ color: "var(--cy)" }}>{fmtCr(alloc.re ?? alloc.rePrev24_25)}</span>
+                      : <span className="badge b-nr">! Not reported</span>}
+                  </span>
+                </div>
+                <div className="kv">
+                  <span className="k">Actual expenditure{alloc.actual == null && alloc.actualPrev23_24 != null ? ", FY 2023-24" : ""}</span>
+                  <span className="v">
+                    {(alloc.actual ?? alloc.actualPrev23_24) != null
+                      ? <span className="mono" style={{ color: "var(--em)" }}>{fmtCr(alloc.actual ?? alloc.actualPrev23_24)}</span>
+                      : <span className="badge b-nr">! Not reported</span>}
+                  </span>
+                </div>
                 <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   <span style={{ fontSize: 11.5, color: "var(--muted2)" }}>Allocation is a budget estimate — not an amount sanctioned, released or utilised.</span>
                 </div>
@@ -189,7 +214,7 @@ export function Intelligence({ schemeId, go, profile, setSchemeId }) {
             <div className="eyebrow" style={{ color: "#FFFFFF", marginBottom: 8 }}>Official source</div>
             <div className="mono" style={{ fontSize: 14, color: "#FFFFFF", fontWeight: 600, wordBreak: "break-all" }}>{s.source || "Not reported"}</div>
             <p style={{ fontSize: 12.5, color: "#FFFFFF", marginTop: 8 }}>
-              Always confirm current guidelines, rates and cut-offs on the official portal before applying. Record last verified {s.verified || "Not reported"} · source: {s.provenance?.connector || "bundled-seed"}.
+              Always confirm current guidelines, rates and cut-offs on the official portal before applying. Last verified: {s.verified || "Not reported"} · pack: {s.provenance?.pack || s.provenance?.connector || "catalogue"}.
             </p>
             <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <QrCodeSvg value={officialUrl} size={86} label={`QR code to ${officialUrl}`} />

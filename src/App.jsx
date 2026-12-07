@@ -38,7 +38,7 @@ const cloneJson = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 function Shell() {
   const { schemes: SCHEMES } = useCatalogue();
   const [tab, setTab] = useState(readInitialTab);
-  const [schemeId, setSchemeId] = useState("pmegp");
+  const [schemeId, setSchemeId] = useState("pm-kisan");
   const [profile, setProfile] = useState(null);
   const [compare, setCompare] = useState([]);
   const [query, setQuery] = useState("");
@@ -151,7 +151,7 @@ function Shell() {
         }
       },
       resetForTour: () => {
-        setTab("overview"); setSchemeId("pmegp"); setProfile(null);
+        setTab("overview"); setSchemeId("pm-kisan"); setProfile(null);
         setCompare([]); setQuery(""); setMenu(false); setMethod(false);
         setNavHistory([]);
         eligSeqRef.current += 1;

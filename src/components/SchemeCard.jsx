@@ -1,6 +1,7 @@
 import { matchScheme } from "../engine/matching.js";
 import { fmtL } from "../engine/format.js";
 import { LevelBadge } from "./LevelBadge.jsx";
+import { cleanSchemeText } from "./RichText.jsx";
 
 export function SchemeCard({ id, s, profile, onOpen, onCompare, inCompare }) {
   const m = profile ? matchScheme(s, profile) : null;
@@ -53,7 +54,11 @@ export function SchemeCard({ id, s, profile, onOpen, onCompare, inCompare }) {
           lineHeight: 1.5,
         }}
       >
-        {s.benefit || "Direct assistance / subsidy as per departmental norms"}
+        {(() => {
+          const clean = cleanSchemeText(s.benefit || "").replace(/\s*\|\s*/g, " · ").replace(/\[\[|\]\]/g, "");
+          if (!clean) return "Direct assistance / subsidy as per departmental norms";
+          return clean.length > 180 ? `${clean.slice(0, 178)}…` : clean;
+        })()}
       </div>
 
       <div

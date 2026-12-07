@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useCatalogue } from "../context/CatalogueContext.jsx";
+import { SECTORS } from "../data/constants.js";
 import { CatalogueStatus } from "../components/CatalogueStatus.jsx";
 import { StatCard } from "../components/StatCard.jsx";
 import { SchemeCard } from "../components/SchemeCard.jsx";
 
 export function Overview({ go, setQuery, compare = [], toggleCompare }) {
-  const { schemes: SCHEMES, stats } = useCatalogue();
+  const { schemes: SCHEMES, stats, facets } = useCatalogue();
   const [q, setQ] = useState("");
   const [searchErr, setSearchErr] = useState("");
   const submit = () => {
@@ -78,7 +79,7 @@ export function Overview({ go, setQuery, compare = [], toggleCompare }) {
           <StatCard id="tour-central-schemes" label="CENTRAL SCHEMES" value={central} sub="ministry-run" />
           <StatCard id="tour-state-schemes" label="STATE SCHEMES" value={stats.state} sub="state portal packs" />
           <StatCard label="REPORTED ALLOCATION" value={alloc / 1000} decimals={1} prefix="₹" suffix="k Cr" sub="sum of listed BE, FY 2025-26" />
-          <StatCard label="VERIFIED SOURCES" value={stats.withSource} sub="official portal linked" />
+          <StatCard label="CATALOGUE SOURCES" value={stats.withSource} sub="myScheme & portal indexed" />
         </div>
         <CatalogueStatus />
       </section>
@@ -90,16 +91,24 @@ export function Overview({ go, setQuery, compare = [], toggleCompare }) {
               <h2 className="sec">Discovery signals</h2>
             </div>
             <p style={{ color: "var(--muted)", fontSize: 13.5, margin: "8px 0 16px" }}>
-              Most-explored scheme families across the national catalogue.
+              Most-indexed support sectors across the national catalogue.
             </p>
             <div style={{ height: 240 }}>
               <ResponsiveContainer>
-                <BarChart data={[...SCHEMES].sort((a, b) => b.popularity - a.popularity).slice(0, 6).map(s => ({ n: s.short, v: s.popularity }))} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="n" tick={{ fill: "var(--muted)", fontSize: 10.5, fontFamily: "IBM Plex Mono" }} interval={0} angle={-14} dy={8} height={44} axisLine={{ stroke: "var(--line)" }} tickLine={false} />
-                  <YAxis tick={{ fill: "var(--muted2)", fontSize: 10.5 }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ background: "var(--panel)", border: "1px solid var(--line2)", borderRadius: 4, fontSize: 12 }} labelStyle={{ color: "var(--paper)" }} cursor={{ fill: "rgba(123,155,125,.1)" }} />
-                  <Bar dataKey="v" name="Interest index" fill="var(--sage)" radius={[2, 2, 0, 0]} maxBarSize={38} />
+                <BarChart
+                  data={(facets.sectors || []).slice(0, 6).map(f => {
+                    const meta = SECTORS.find(x => x.id === f.value);
+                    const label = meta ? meta.label.replace(/\s*\/\s*/g, " & ") : f.value;
+                    return { n: label.length > 22 ? `${label.slice(0, 20)}…` : label, v: f.n };
+                  })}
+                  layout="vertical"
+                  margin={{ top: 4, right: 16, left: 6, bottom: 0 }}
+                >
+                  <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" horizontal={false} />
+                  <XAxis type="number" tick={{ fill: "var(--muted2)", fontSize: 10.5 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="n" width={145} tick={{ fill: "var(--muted)", fontSize: 11, fontFamily: "IBM Plex Mono" }} axisLine={{ stroke: "var(--line)" }} tickLine={false} />
+                  <Tooltip contentStyle={{ background: "var(--panel)", border: "1px solid var(--line2)", borderRadius: 4, fontSize: 12 }} labelStyle={{ color: "var(--paper)" }} formatter={v => [`${Number(v).toLocaleString("en-IN")} schemes`, "Indexed"]} cursor={{ fill: "rgba(123,155,125,.1)" }} />
+                  <Bar dataKey="v" name="Schemes" fill="var(--sage)" radius={[0, 3, 3, 0]} maxBarSize={24} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

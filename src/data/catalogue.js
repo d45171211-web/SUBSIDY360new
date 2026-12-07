@@ -10,7 +10,8 @@
  * code question.
  */
 
-import { normalizeScheme, mergePacks, ministryKeyFrom } from "./schema.js";
+import { normalizeScheme, mergePacks, ministryKeyFrom, REPORTABLE_FIELDS, NOT_REPORTED } from "./schema.js";
+import { VERIFIED_SCHEME_OVERRIDES } from "./verifiedOverrides.js";
 import { CONNECTOR_CONFIG } from "../connectors/config.js";
 import { fetchJson, loadPack } from "../connectors/localPack.js";
 import { loadDataGov } from "../connectors/dataGov.js";
@@ -24,7 +25,7 @@ export const EMPTY_CATALOGUE = {
   states: [],
   budget: { bySchemeId: new Map(), byMinistry: new Map(), trend: [], sectorSplit: [], metas: [] },
   sources: [],
-  stats: { total: 0, central: 0, state: 0, withSource: 0, allocationCr: 0, notReportedFields: 0 },
+  stats: { total: 0, central: 0, state: 0, withSource: 0, directPortals: 0, allocationCr: 0, notReportedFields: 0 },
   status: "idle",
   problems: [],
 };
@@ -52,15 +53,27 @@ function buildFacets(schemes, ministryLabels) {
   };
 }
 
-function buildStats(schemes) {
-  let central = 0, withSource = 0, allocationCr = 0, notReportedFields = 0;
+function buildStats(schemes, budget) {
+  let central = 0, withSource = 0, directPortals = 0, allocationCr = 0, notReportedFields = 0;
+  const countedBudgetIds = new Set();
   for (const s of schemes) {
     if (s.level === "Central") central++;
     if (s.source) withSource++;
-    if (s.allocationCr && s.allocationCr.be != null) allocationCr += s.allocationCr.be;
+    if (s.hasDirectSource) directPortals++;
+    if (s.allocationCr && s.allocationCr.be != null) {
+      allocationCr += s.allocationCr.be;
+      countedBudgetIds.add(s.id);
+    }
     notReportedFields += (s.notReported || []).length;
   }
-  return { total: schemes.length, central, state: schemes.length - central, withSource, allocationCr, notReportedFields };
+  if (budget?.bySchemeId) {
+    for (const [id, b] of budget.bySchemeId) {
+      if (!countedBudgetIds.has(id) && b?.be != null) {
+        allocationCr += b.be;
+      }
+    }
+  }
+  return { total: schemes.length, central, state: schemes.length - central, withSource, directPortals, allocationCr, notReportedFields };
 }
 
 /** Load everything. Safe by construction: any failing source is reported, never fatal. */
@@ -143,12 +156,28 @@ export async function loadCatalogue() {
     states = s.states || [];
   } catch { problems.push({ source: "states", message: "State reference list unavailable — state filter falls back to values found in the catalogue." }); }
 
-  // 5. Budget packs.
+  // 5. Budget packs (loaded before stats & overrides so allocations attach cleanly).
   let budget = EMPTY_CATALOGUE.budget;
   try {
     budget = await loadBudgetPacks(entries);
   } catch (e) {
     problems.push({ source: "union-budget", message: e.message });
+  }
+
+  for (const s of schemes) {
+    const ov = VERIFIED_SCHEME_OVERRIDES[s.id];
+    if (ov) {
+      Object.assign(s, ov);
+      s.hasDirectSource = true;
+    }
+    const b = budget.bySchemeId.get(s.id);
+    if (b && !s.allocationCr) {
+      s.allocationCr = { fy: b.fy, be: b.be, re: b.re, actual: b.actual, rePrev24_25: b.rePrev24_25, actualPrev23_24: b.actualPrev23_24 };
+    }
+    s.notReported = REPORTABLE_FIELDS.filter((f) => {
+      const v = s[f];
+      return v === NOT_REPORTED || (Array.isArray(v) && v.length === 0);
+    });
   }
 
   const ministryLabels = new Map(ministries.map((m) => [m.key || ministryKeyFrom(m.name), m.name]));
@@ -169,7 +198,7 @@ export async function loadCatalogue() {
     schemes, byId, index,
     facets: buildFacets(schemes, ministryLabels),
     ministries, states, budget, sources, problems,
-    stats: buildStats(schemes),
+    stats: buildStats(schemes, budget),
     status: "ready",
   };
 }

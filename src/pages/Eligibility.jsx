@@ -19,6 +19,7 @@ import { Check } from "../components/Check.jsx";
 import { SearchableDropdown } from "../components/SearchableDropdown.jsx";
 import { SelfEligibilityChecklist } from "../components/SelfEligibilityChecklist.jsx";
 import { RealCostCalculator } from "../components/RealCostCalculator.jsx";
+import { StructuredLines, RichText } from "../components/RichText.jsx";
 import { ALL_INDIAN_STATES, getDistrictsForState, getAllDistrictsFlattened } from "../data/indiaLocations.js";
 
 const POPULAR_STATES = [
@@ -181,12 +182,12 @@ export function Eligibility({ go, profile, setProfile, tourCommand, onStateSync 
     return list;
   }, [activeCategoryGroup, categorySearchQuery]);
 
-  // Compute Scheme Matches
+  // Compute Scheme Matches (break score ties by verified/flagship popularity)
   const ranked = useMemo(() => {
     return SCHEMES.map(s => {
       const m = matchScheme(s, p);
       return { s, m };
-    }).sort((a, b) => b.m.score - a.m.score);
+    }).sort((a, b) => (b.m.score - a.m.score) || ((b.s.popularity || 0) - (a.s.popularity || 0)));
   }, [SCHEMES, p]);
 
   const matchCounts = useMemo(() => {
@@ -1389,7 +1390,11 @@ export function Eligibility({ go, profile, setProfile, tourCommand, onStateSync 
               <div>
                 <span className="tt" style={{ display: "block", marginBottom: 3 }}>MAIN BENEFITS:</span>
                 <div style={{ fontSize: 13.5, color: "var(--txt)", lineHeight: 1.5, background: "var(--panel2)", padding: "10px 12px", borderRadius: 6 }}>
-                  {currentScheme.benefit || "Financial assistance / subsidy as per departmental norms"}
+                  {currentScheme.benefit ? (
+                    <StructuredLines text={currentScheme.benefit} previewCount={4} />
+                  ) : (
+                    "Financial assistance / subsidy as per departmental norms"
+                  )}
                 </div>
               </div>
 
@@ -1401,7 +1406,7 @@ export function Eligibility({ go, profile, setProfile, tourCommand, onStateSync 
                     {currentScheme.eligibility.split(/;\s*|\n+/).map((cond, idx) => (
                       <div key={idx} style={{ display: "flex", gap: 6, marginBottom: 4 }}>
                         <span style={{ color: "var(--cy)" }}>•</span>
-                        <span>{cond.trim()}</span>
+                        <span><RichText text={cond.trim()} /></span>
                       </div>
                     ))}
                   </div>

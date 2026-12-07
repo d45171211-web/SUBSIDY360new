@@ -1,51 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useCatalogue } from "../context/CatalogueContext.jsx";
-
-/**
- * Parses markdown links like [Guidelines](https://...) into real clickable links
- */
-function renderCleanText(text) {
-  if (typeof text !== "string") return text;
-  const regex = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
-  const parts = [];
-  let lastIndex = 0;
-  let match;
-
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.substring(lastIndex, match.index));
-    }
-    parts.push(
-      <a
-        key={match.index}
-        href={match[2]}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          color: "var(--cy)",
-          textDecoration: "underline",
-          fontWeight: 600,
-          wordBreak: "break-all",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {match[1]} ↗
-      </a>
-    );
-    lastIndex = regex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    parts.push(text.substring(lastIndex));
-  }
-
-  return parts.length ? parts : text;
-}
+import { RichText, cleanSchemeText } from "./RichText.jsx";
 
 /**
  * Interactive Self-Verification Checklist Component
- * Allows users to self-certify specific conditions and immediately know if they are eligible
- * or understand the exact issue preventing eligibility, with similar alternative schemes.
+ * Allows users to self-certify specific conditions and spot potential blockers
+ * alongside relevant sector-matched alternative schemes.
  */
 export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, onSelectScheme }) {
   const { schemes: SCHEMES } = useCatalogue();
@@ -61,37 +21,70 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
 
   // Track checked state of each condition (default false so user self-verifies without fake eligibility)
   const [checkedState, setCheckedState] = useState(() => rawRestrictions.map(() => false));
+  const [explicitlyUnchecked, setExplicitlyUnchecked] = useState(() => new Set());
+  const [hasInteracted, setHasInteracted] = useState(false);
 
   // Reset when scheme changes
   useEffect(() => {
     setCheckedState(rawRestrictions.map(() => false));
+    setExplicitlyUnchecked(new Set());
+    setHasInteracted(false);
   }, [scheme.id]);
 
   const toggleCheck = (index) => {
+    setHasInteracted(true);
     setCheckedState(prev => {
       const next = [...prev];
-      next[index] = !next[index];
+      const wasChecked = next[index];
+      next[index] = !wasChecked;
+      setExplicitlyUnchecked(u => {
+        const copy = new Set(u);
+        if (wasChecked) copy.add(index);
+        else copy.delete(index);
+        return copy;
+      });
       return next;
     });
   };
 
-  const selectAll = () => setCheckedState(rawRestrictions.map(() => true));
-  const clearAll = () => setCheckedState(rawRestrictions.map(() => false));
+  const selectAll = () => {
+    setHasInteracted(true);
+    setCheckedState(rawRestrictions.map(() => true));
+    setExplicitlyUnchecked(new Set());
+  };
+  const clearAll = () => {
+    setHasInteracted(false);
+    setCheckedState(rawRestrictions.map(() => false));
+    setExplicitlyUnchecked(new Set());
+  };
 
   const allMet = checkedState.every(Boolean);
   const unmetIndices = checkedState
     .map((val, idx) => (!val ? idx : null))
     .filter(val => val !== null);
 
-  // Find similar alternative schemes (same category or state) that users can explore if blocked
-  const alternatives = SCHEMES.filter(alt => {
-    if (alt.id === scheme.id) return false;
-    const sameCat = alt.category === scheme.category;
-    const sameState = Array.isArray(scheme.states) && Array.isArray(alt.states)
-      ? alt.states.some(s => scheme.states.includes(s))
-      : alt.states === "all" || scheme.states === "all";
-    return sameCat || sameState;
-  }).slice(0, 3);
+  // Find similar alternative schemes sharing at least one support sector & compatible location
+  const alternatives = useMemo(() => {
+    const schemeSectors = new Set(scheme.sectors || []);
+    if (schemeSectors.size === 0) return [];
+    const targetStates = profile?.state
+      ? [profile.state]
+      : (Array.isArray(scheme.states) ? scheme.states : null);
+
+    return SCHEMES
+      .map(alt => {
+        if (alt.id === scheme.id) return null;
+        const overlap = (alt.sectors || []).filter(sec => schemeSectors.has(sec)).length;
+        if (overlap === 0) return null;
+        const locOk = alt.states === "all" || (targetStates && Array.isArray(alt.states) && alt.states.some(st => targetStates.includes(st)));
+        if (!locOk) return null;
+        return { alt, rank: overlap * 100 + (alt.popularity || 0) };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.rank - a.rank)
+      .slice(0, 3)
+      .map(x => x.alt);
+  }, [SCHEMES, scheme.id, scheme.sectors, scheme.states, profile?.state]);
 
   return (
     <div className="panel" style={{ padding: 20 }}>
@@ -105,7 +98,7 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
             Interactive Self-Verification
           </div>
         </div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <button
             type="button"
             className="chip"
@@ -123,24 +116,29 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
             Reset
           </button>
           <span
-            className={`badge ${allMet ? "b-official" : "b-nr"}`}
+            className={`badge ${allMet ? "b-official" : hasInteracted ? "b-nr" : ""}`}
             style={{ fontSize: 11, padding: "4px 9px" }}
           >
-            {allMet ? "✓ All Requirements Met" : `⚠️ ${unmetIndices.length} Requirement Unmet`}
+            {allMet
+              ? "✓ All Requirements Met"
+              : hasInteracted
+                ? `⚠️ ${unmetIndices.length} Remaining`
+                : "Self-check pending"}
           </span>
         </div>
       </div>
 
       <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 14, lineHeight: 1.5 }}>
         {profile
-          ? "Tick each requirement below that applies to your profile. Unchecked items highlight potential blockers and alternative schemes."
-          : "No profile loaded yet. Tick each requirement you personally satisfy (or complete My Eligibility for a scored check) — final eligibility is decided only by the official portal."}
+          ? "Tick each requirement below that applies to your profile. Unchecked items highlight potential blockers and relevant alternatives."
+          : "No profile loaded yet. Tick any requirements you personally satisfy (or complete My Eligibility for a scored check) — final eligibility is decided only by the official portal."}
       </p>
 
       {/* Checklist items */}
       <div style={{ display: "flex", flexDirection: "column", gap: 9, marginBottom: 16 }}>
         {rawRestrictions.map((item, idx) => {
           const isChecked = checkedState[idx];
+          const isWarn = hasInteracted && !isChecked;
           return (
             <div
               key={idx}
@@ -152,8 +150,8 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
                 gap: 12,
                 padding: "10px 14px",
                 borderRadius: 6,
-                background: isChecked ? "var(--bg)" : "rgba(201, 141, 60, 0.08)",
-                border: `1.5px solid ${isChecked ? "var(--line)" : "var(--amber)"}`,
+                background: isWarn ? "rgba(201, 141, 60, 0.08)" : "var(--bg)",
+                border: `1.5px solid ${isChecked ? "var(--em)" : isWarn ? "var(--amber)" : "var(--line)"}`,
                 cursor: "pointer",
                 transition: "all .15s ease",
               }}
@@ -167,7 +165,7 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
                   width: 22,
                   height: 22,
                   borderRadius: 4,
-                  border: `2px solid ${isChecked ? "var(--em)" : "var(--amber)"}`,
+                  border: `2px solid ${isChecked ? "var(--em)" : isWarn ? "var(--amber)" : "var(--line2)"}`,
                   background: isChecked ? "var(--em)" : "transparent",
                   color: "#fff",
                   display: "flex",
@@ -182,10 +180,12 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
                 {isChecked ? "✓" : ""}
               </div>
               <div style={{ flex: 1, fontSize: 13.5, lineHeight: 1.5, color: isChecked ? "var(--txt)" : "var(--paper)" }}>
-                <span>{renderCleanText(item)}</span>
-                {!isChecked && (
+                <span><RichText text={item} /></span>
+                {isWarn && (
                   <div style={{ fontSize: 11.5, color: "var(--amber)", marginTop: 4, fontWeight: 600 }}>
-                    ✕ You unchecked this condition — This is the exact issue that would block approval for this scheme.
+                    {explicitlyUnchecked.has(idx)
+                      ? "✕ Unchecked — not meeting this condition may block approval."
+                      : "Pending — confirm whether you meet this condition."}
                   </div>
                 )}
               </div>
@@ -195,7 +195,11 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
       </div>
 
       {/* Dynamic verdict status banner */}
-      {allMet ? (
+      {!hasInteracted ? (
+        <div style={{ fontSize: 12.5, color: "var(--muted)", padding: "10px 14px", background: "var(--bg2)", borderRadius: 6, border: "1px solid var(--line)" }}>
+          Tap any condition above to self-verify, or click <b>Select All</b> if all criteria apply to you.
+        </div>
+      ) : allMet ? (
         <div
           style={{
             padding: "14px 18px",
@@ -245,7 +249,7 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
             <ul style={{ paddingLeft: 20, marginTop: 6, marginBottom: 12 }}>
               {unmetIndices.map(idx => (
                 <li key={idx} style={{ color: "var(--amber)", fontWeight: 500, fontSize: 12.5, marginBottom: 4 }}>
-                  {renderCleanText(rawRestrictions[idx])}
+                  <RichText text={rawRestrictions[idx]} />
                 </li>
               ))}
             </ul>
@@ -287,7 +291,11 @@ export function SelfEligibilityChecklist({ scheme, match, profile, onOpenIntel, 
                   >
                     <div style={{ fontWeight: 600, fontSize: 12.5, color: "var(--paper)" }}>{alt.short}</div>
                     <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>
-                      {alt.benefit || "Alternative support in this domain"}
+                      {(() => {
+                        const clean = cleanSchemeText(alt.benefit || "").replace(/\|/g, " · ").trim();
+                        if (!clean) return "Alternative support in this domain";
+                        return clean.length > 110 ? `${clean.slice(0, 108)}…` : clean;
+                      })()}
                     </div>
                     <div style={{ fontSize: 10.5, color: "var(--cy)", marginTop: 4, fontWeight: 500 }}>
                       View this scheme →

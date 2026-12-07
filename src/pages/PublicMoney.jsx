@@ -62,9 +62,13 @@ export function PublicMoney({ openMethod }) {
       rePrev: d.rePrev24_25,
       actualPrev: d.actualPrev23_24,
       beneficiaryLabel: d.beneficiaryLabel,
+      unitBasis: d.unitBasis,
+      isAnnualFlow: d.isAnnualFlow !== false,
       sourceUrl: d.sourceUrl,
     };
   });
+  const annualUnitCompare = costPerBen.filter(c => c.isAnnualFlow);
+  const riskPoolSchemes = costPerBen.filter(c => !c.isAnnualFlow);
   return (
     <div className="fadein" style={{ padding: "34px 0" }}>
       <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, alignItems: "baseline" }}>
@@ -83,11 +87,19 @@ export function PublicMoney({ openMethod }) {
           <div className="tt" style={{ marginBottom: 4 }}>BE by scheme, FY 2025-26 (₹ crore)</div>
           <div style={{ height: Math.max(300, Math.min(withAlloc.length * 30, 480)), marginTop: 10 }}>
             <ResponsiveContainer>
-              <BarChart data={withAlloc.map(({ s, a }) => ({ n: s.short, BE: a.be }))} layout="vertical" margin={{ top: 0, right: 24, left: 0, bottom: 0 }}>
+              <BarChart
+                data={withAlloc.map(({ s, a }) => ({
+                  n: s.short.length > 20 ? `${s.short.slice(0, 18)}…` : s.short,
+                  full: s.short,
+                  BE: a.be,
+                }))}
+                layout="vertical"
+                margin={{ top: 0, right: 24, left: 10, bottom: 0 }}
+              >
                 <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" horizontal={false} />
                 <XAxis type="number" tick={{ fill: "var(--muted2)", fontSize: 10.5 }} axisLine={false} tickLine={false} />
-                <YAxis type="category" dataKey="n" width={125} tick={{ fill: "var(--muted)", fontSize: 10.5, fontFamily: "IBM Plex Mono" }} axisLine={{ stroke: "var(--line)" }} tickLine={false} />
-                <Tooltip contentStyle={{ background: "var(--panel)", border: "1px solid var(--line2)", borderRadius: 4, fontSize: 12 }} formatter={v => [`₹${v.toLocaleString("en-IN")} Cr`, "BE 2025-26"]} cursor={{ fill: "rgba(123,155,125,.1)" }} />
+                <YAxis type="category" dataKey="n" width={145} tick={{ fill: "var(--muted)", fontSize: 10.5, fontFamily: "IBM Plex Mono" }} axisLine={{ stroke: "var(--line)" }} tickLine={false} />
+                <Tooltip contentStyle={{ background: "var(--panel)", border: "1px solid var(--line2)", borderRadius: 4, fontSize: 12 }} labelFormatter={(_l, p) => p?.[0]?.payload?.full || _l} formatter={v => [`₹${v.toLocaleString("en-IN")} Cr`, "BE 2025-26"]} cursor={{ fill: "rgba(123,155,125,.1)" }} />
                 <Bar dataKey="BE" fill="var(--em)" radius={[0, 2, 2, 0]} maxBarSize={22} />
               </BarChart>
             </ResponsiveContainer>
@@ -200,38 +212,48 @@ export function PublicMoney({ openMethod }) {
         </div>
       )}
 
-      {costPerBen.length > 0 && (
+      {annualUnitCompare.length > 0 && (
         <div className="panel" style={{ padding: 20, marginTop: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 6 }}>
             <div>
-              <div className="eyebrow em" style={{ marginBottom: 4 }}>Unit Economics Comparison</div>
-              <h3 className="sec" style={{ fontSize: 19 }}>Budget per Beneficiary (BE 2025-26 ÷ Official Beneficiaries)</h3>
+              <div className="eyebrow em" style={{ marginBottom: 4 }}>Unit Economics Comparison · Annual Flow Basis</div>
+              <h3 className="sec" style={{ fontSize: 19 }}>Annual Budget Outlay per Annual Beneficiary (FY 2025-26 BE)</h3>
             </div>
           </div>
           <p style={{ fontSize: 12.5, color: "var(--muted)", marginBottom: 12 }}>
-            Contrasts capital-grant schemes (PMAY-G, PM Surya Ghar), direct DBT (PM-KISAN), and risk-pooled health insurance (Ayushman Bharat).
+            Compares schemes with matching annual flow denominators (annual FY 2025-26 BE ÷ annual beneficiaries/completions). Multi-year risk-pooled insurance is shown separately below to avoid mixing annual flows with cumulative card counts.
           </p>
           <div style={{ height: 250 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={costPerBen} margin={{ top: 8, right: 16, left: 10, bottom: 4 }}>
+              <BarChart data={annualUnitCompare} margin={{ top: 8, right: 16, left: 10, bottom: 4 }}>
                 <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="name" tick={{ fill: "var(--paper)", fontSize: 11.5 }} />
                 <YAxis tickFormatter={(v) => v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`} tick={{ fill: "var(--muted2)", fontSize: 11 }} />
                 <Tooltip
                   contentStyle={{ background: "var(--panel)", border: "1px solid var(--line2)", borderRadius: 6, fontSize: 12 }}
-                  formatter={(v, _n, p) => [`₹${Number(v).toLocaleString("en-IN")} / beneficiary`, p.payload.beneficiaryLabel]}
+                  formatter={(v, _n, p) => [`₹${Number(v).toLocaleString("en-IN")} / beneficiary (${p.payload.unitBasis || "annual"})`, p.payload.beneficiaryLabel]}
                 />
                 <Bar dataKey="perBeneficiary" fill="#1B7F3B" radius={[4, 4, 0, 0]} maxBarSize={54} />
               </BarChart>
             </ResponsiveContainer>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
-            {costPerBen.map(c => (
+            {annualUnitCompare.map(c => (
               <a key={c.id} href={c.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: "var(--cy)", textDecoration: "underline" }}>
                 {c.name}: ₹{c.perBeneficiary.toLocaleString("en-IN")} ({c.beneficiaryLabel}) ↗
               </a>
             ))}
           </div>
+          {riskPoolSchemes.length > 0 && (
+            <div style={{ marginTop: 14, padding: "12px 14px", borderRadius: 6, background: "var(--bg2)", border: "1px solid var(--line)", fontSize: 12.5, color: "var(--txt)" }}>
+              {riskPoolSchemes.map(c => (
+                <div key={c.id}>
+                  <b>{c.name} ({c.unitBasis}):</b> Central FY 2025-26 BE is <b>{fmtCr(c.be)}</b> (~₹{c.perBeneficiary.toLocaleString("en-IN")}/eligible family/yr Central 60% share across {c.beneficiaryLabel}). Not plotted on the direct-grant bar scale because health insurance pools risk rather than disbursing cash to every enrolled cardholder.{" "}
+                  <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--cy)", textDecoration: "underline" }}>Official portal ↗</a>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -40,6 +40,8 @@ export async function loadBudgetPacks(manifestEntries) {
         actualPrev23_24: num(row.actualPrev23_24),
         beneficiaries: num(row.beneficiaries),
         beneficiaryLabel: row.beneficiaryLabel || null,
+        unitBasis: row.unitBasis || null,
+        isAnnualFlow: row.isAnnualFlow !== false,
         outcomeLabel: row.outcomeLabel || null,
         sourceUrl: row.sourceUrl || null,
       };

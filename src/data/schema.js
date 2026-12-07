@@ -22,14 +22,20 @@ export const LEVELS = ["Central", "State"];
 
 export const decodeEntities = (str) => {
   if (!str) return "";
-  return String(str)
-    .replace(/&#39;/g, "'")
-    .replace(/&apos;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ");
+  let out = String(str);
+  for (let i = 0; i < 3; i++) {
+    const next = out
+      .replace(/&#39;/g, "'")
+      .replace(/&apos;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&nbsp;/g, " ");
+    if (next === out) break;
+    out = next;
+  }
+  return out;
 };
 
 const asArray = (v) => (Array.isArray(v) ? v.filter(Boolean) : v == null || v === "" ? [] : [v]);
@@ -170,7 +176,8 @@ export function normalizeScheme(raw, origin = {}) {
   const rawRestrictions = asArray(raw.restrictions ?? raw.exclusions).map(asText).filter(Boolean);
   const restrictions = rawRestrictions.length ? rawRestrictions : deriveRestrictions(raw);
 
-  const source = asText(raw.source ?? raw.sourceUrl ?? raw.officialUrl) || (origin.attribution ? origin.attribution : (id ? `myscheme.gov.in/schemes/${id}` : NOT_REPORTED));
+  const explicitSource = asText(raw.source ?? raw.sourceUrl ?? raw.officialUrl);
+  const source = explicitSource || (id ? `myscheme.gov.in/schemes/${id}` : NOT_REPORTED);
   const sourceUrl = asText(raw.sourceUrl ?? raw.officialUrl) || (id ? `https://www.myscheme.gov.in/schemes/${id}` : null);
 
   const rec = {
@@ -198,7 +205,8 @@ export function normalizeScheme(raw, origin = {}) {
     restrictions,
     source,
     sourceUrl,
-    verified: asText(raw.verified ?? raw.lastVerified ?? raw.lastUpdated) || "Official portal record",
+    hasDirectSource: Boolean(explicitSource),
+    verified: asText(raw.verified ?? raw.lastVerified ?? raw.lastUpdated) || (origin.fetchedAt ? asText(origin.fetchedAt) : NOT_REPORTED),
     status: asText(raw.status) || "Active",
     description: asText(raw.description),
     eligibility: asText(raw.eligibility),
